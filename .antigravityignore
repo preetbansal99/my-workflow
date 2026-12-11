@@ -1,0 +1,9 @@
+docs/
+*.md
+public/
+node_modules/
+.next/
+dist/
+build/
+coverage/
+graphify-out/

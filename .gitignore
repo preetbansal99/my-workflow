@@ -1,0 +1,20 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+
+# Antigravity / Multi-agent runtime & session artifacts
+.agents/teamwork/
+.agents/teamwork_preview_*/
+.agents/sentinel_*/
+.agents/handoffs/
+.agents/BRIEFING.md
+.agents/ORIGINAL_REQUEST.md
+.agents/workflows/*.bak
+
+# Generated knowledge graph outputs
+graphify-out/
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
