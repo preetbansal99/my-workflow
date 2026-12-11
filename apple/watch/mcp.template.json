@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "auto-mobile": {
+      "command": "npx",
+      "args": ["-y", "@auto-mobile/mcp@latest"],
+      "notes": "auto-mobile-oss/auto-mobile — 18 watchOS automation tools (Digital Crown, complications, notifications)"
+    },
+    "simee": {
+      "command": "npx",
+      "args": ["-y", "simee"],
+      "notes": "auto-mobile-oss/simee — paired iPhone <-> Apple Watch simulator orchestration & WatchConnectivity testing"
+    },
+    "xcode-mcpbridge": {
+      "command": "xcrun",
+      "args": ["mcpbridge"],
+      "notes": "Apple Xcode 27 MCP bridge for watchOS build, preview, and paired simulator targets"
+    }
+  }
+}

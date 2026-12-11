@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "mobilebuildmcp": {
+      "command": "npx",
+      "args": ["-y", "mobilebuildmcp@latest", "mcp"],
+      "notes": "getsentry/MobileBuildMCP — Xcode build, test, and simulator control"
+    },
+    "xcode-mcpbridge": {
+      "command": "xcrun",
+      "args": ["mcpbridge"],
+      "notes": "Apple built-in Xcode 27 MCP bridge (requires Xcode 26+/27+ with MCP bridge enabled)"
+    },
+    "axe": {
+      "command": "axe",
+      "args": ["mcp"],
+      "notes": "cameroncooke/axe — fast iOS Simulator accessibility & UI interaction CLI/MCP (brew install cameroncooke/axe/axe)"
+    }
+  }
+}

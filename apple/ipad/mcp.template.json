@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "mobilebuildmcp": {
+      "command": "npx",
+      "args": ["-y", "mobilebuildmcp@latest", "mcp"],
+      "notes": "getsentry/MobileBuildMCP — iPadOS build, test, and simulator lifecycle"
+    },
+    "axe": {
+      "command": "axe",
+      "args": ["mcp"],
+      "notes": "cameroncooke/axe — iPad split-view, multi-window, and pointer/keyboard UI automation"
+    },
+    "auto-mobile": {
+      "command": "npx",
+      "args": ["-y", "@auto-mobile/mcp@latest"],
+      "notes": "auto-mobile-oss/auto-mobile — Stage Manager & multi-window iPadOS simulator automation"
+    }
+  }
+}

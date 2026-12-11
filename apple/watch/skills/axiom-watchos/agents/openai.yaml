@@ -1,0 +1,3 @@
+interface:
+  display_name: "watchOS"
+  short_description: "Build watchOS apps, widgets and complications"

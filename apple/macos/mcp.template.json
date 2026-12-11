@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "xcode-mcpbridge": {
+      "command": "xcrun",
+      "args": ["mcpbridge"],
+      "notes": "Apple built-in Xcode 27 MCP bridge for macOS targets"
+    },
+    "mobilebuildmcp": {
+      "command": "npx",
+      "args": ["-y", "mobilebuildmcp@latest", "mcp"],
+      "notes": "getsentry/MobileBuildMCP — SwiftPM / Xcode macOS builds and XCTest execution"
+    },
+    "macos-ui-automation": {
+      "command": "npx",
+      "args": ["-y", "macos-ui-automation-mcp"],
+      "notes": "mb-dev/macos-ui-automation-mcp — macOS Accessibility tree inspection and UI actions"
+    },
+    "mac-mcp-server": {
+      "command": "npx",
+      "args": ["-y", "mac-mcp-server"],
+      "notes": "ryota-murakami/mac-mcp-server — native macOS window, menu bar, and app control"
+    }
+  }
+}

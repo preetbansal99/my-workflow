@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "axe": {
+      "command": "axe",
+      "args": ["mcp"],
+      "notes": "cameroncooke/axe — iPhone Duo (iOS 27.1 foldable) cover/inner display & hinge state simulator control"
+    }
+  },
+  "companionTools": {
+    "ios-simulator-skill": {
+      "path": ".agents/skills/ios-simulator-skill",
+      "source": "conorluddy/ios-simulator-skill",
+      "notes": "CLI simulator helpers for foldable geometry and posture testing"
+    },
+    "app-store-connect-cli": {
+      "command": "asc",
+      "source": "rorkai/App-Store-Connect-CLI",
+      "notes": "TestFlight & App Store Connect CLI paired with core asc-* skills"
+    }
+  }
+}

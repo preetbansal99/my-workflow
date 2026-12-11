@@ -1,0 +1,3 @@
+interface:
+  display_name: "macOS"
+  short_description: "Build macOS apps: windows, menus, sandbox, AppKit"

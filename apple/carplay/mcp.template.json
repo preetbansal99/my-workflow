@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "auto-mobile": {
+      "command": "npx",
+      "args": ["-y", "@auto-mobile/mcp@latest"],
+      "notes": "auto-mobile-oss/auto-mobile — experimental CarPlay simulator inspection and template driving"
+    }
+  },
+  "deviceHubNotes": {
+    "xcodeCarPlaySimulator": "In Xcode 27 Device Hub / Simulator: I/O -> External Displays -> CarPlay (and CarPlay Ultra multi-display cluster in Xcode 27+). Requires CarPlay entitlement (com.apple.developer.carplay-*) in provisioning profile or simulator entitlement override."
+  }
+}
