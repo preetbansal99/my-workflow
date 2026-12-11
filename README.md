@@ -22,7 +22,8 @@ my-workflow/
 │   └── skills/                  # 94 core workflow, Ponytail, and companion skills
 ├── skills-library/              # Full archive of ~1,380 general-purpose & framework skills
 ├── plugins-library/             # Optional Antigravity plugins (swarm + 8 installed plugins)
-└── commands-library/            # Built-in & portable / commands (teamwork, grill-me, plan, etc.)
+├── commands-library/            # Built-in & portable / commands (teamwork, grill-me, plan, etc.)
+└── android-app/                 # Ready-to-drop Kotlin + Compose + Material 3 Android & Website-to-Android kit
 ```
 
 ### Why Two Skills Folders (Plus `plugins-library/`)?
@@ -30,6 +31,7 @@ my-workflow/
 - **`skills-library/` (Full Catalog — ~1,380 skills):** Kept outside `.agents/` so Antigravity does not auto-load thousands of skills into every project by default. Copy any stack-specific skills you need (e.g., `react-patterns`, `nextjs-best-practices`, `python-pro`, `rust-pro`, `fastapi-pro`) from `skills-library/<skill-name>` into your project's `.agents/skills/`.
 - **`plugins-library/` (Optional Antigravity Plugins — 9 plugins):** Contains a portable reference copy of Antigravity's built-in **`swarm`** plugin (including `native_swarm`, `native_swarm_coordination`, `swarm_pane`, `swarm_monitor`, and `swarm_narrator` skills + `swarm_board` sidecar) plus 8 project-agnostic plugins (`android-cli-plugin`, `chrome-devtools-plugin`, `dak`, `gdrive`, `gemini-api`, `modern-web-guidance-plugin`, `supabase`, `vercel-plugin`). Note: `swarm` is already built into Antigravity IDE (`/swarm`), and you can install/enable the others globally via Antigravity's Plugins Manager or copy any plugin folder into `.agents/plugins/<plugin-name>/` per project.
 - **`commands-library/` (Built-In & Portable `/` Commands — 20 entries):** Archives portable definitions for Antigravity IDE-native `/` commands (`/teamwork`, `/grill-me`, `/plan`, `/goal`, `/boost`, `/learn`, `/compact`, `/schedule`, `/browser`) alongside disk-backed built-in skills (`/automation`, `/plugin`, `run-workflow`, `generative_ui`, `agy-customizations`, `antigravity_guide`, etc.). Kept outside `.agents/skills/` so dropping `.agents/` into a project does not override Antigravity's native built-in commands.
+- **`android-app/` (Android & Website-to-Android Kit):** Pre-assembled drop-in kit for Kotlin + Jetpack Compose + Material Design 3 (`175` skills combining core workflow skills + `android/skills` + `piyushverma0/android-agent-skills` + mobile/QA skills, `android-cli-plugin`, `166` VoltAgent subagents in `subagents-library/`, Android `AGENTS.md`/`PROJECT_BRAIN.template.md`/`.antigravityignore`, and [`WEBSITE_TO_ANDROID_TASK.md`](android-app/WEBSITE_TO_ANDROID_TASK.md)).
 
 ---
 
