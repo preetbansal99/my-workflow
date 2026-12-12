@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enterprise-ai-agent.local/schemas/worm-audit-receipt.v1.json",
+  "title": "Enterprise Agent Pre-Execution WORM Audit Receipt",
+  "description": "JSON Schema aligned with IETF draft-sharif-agent-audit-trail for SHA-256 hash-chained pre-execution receipts persisted to Write-Once-Read-Many (WORM) storage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_id",
+    "timestamp_utc",
+    "execution_phase",
+    "tenant_id",
+    "sub",
+    "act",
+    "policy_version",
+    "model_digest",
+    "tool",
+    "verdict",
+    "prev_receipt_sha256",
+    "receipt_sha256",
+    "hitl_receipt_sig"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "draft-sharif-agent-audit-trail/1.0",
+      "description": "Profile version aligned with IETF draft-sharif-agent-audit-trail."
+    },
+    "receipt_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Globally unique UUIDv7/UUIDv4 identifier for this pre-execution receipt."
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 UTC timestamp emitted prior to tool invocation."
+    },
+    "execution_phase": {
+      "type": "string",
+      "const": "pre_execution",
+      "description": "Receipts are written synchronously before side-effecting tool dispatch."
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Organization/tenant isolation boundary identifier."
+    },
+    "trace_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$",
+      "description": "W3C / OpenTelemetry 128-bit trace ID linking telemetry and WORM ledger."
+    },
+    "span_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{16}$",
+      "description": "OpenTelemetry 64-bit span ID for the policy enforcement check."
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "End-user or originating human/service principal (RFC 8693 / OIDC sub) on whose behalf the agent acts."
+    },
+    "act": {
+      "type": "object",
+      "description": "RFC 8693 actor delegation chain identifying the acting agent workload and any upstream delegated actors.",
+      "additionalProperties": false,
+      "required": ["sub"],
+      "properties": {
+        "sub": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "SPIFFE ID or workload identity of the executing AI agent."
+        },
+        "client_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "orchestrator_run_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Temporal workflow_id/run_id or LangGraph thread_id."
+        },
+        "act": {
+          "$ref": "#/$defs/nested_actor",
+          "description": "Optional nested upstream delegated actor in multi-agent hops."
+        }
+      }
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "Immutable OpenFGA authorization model ID or Cedar policy bundle SHA-256/version evaluated for this receipt."
+    },
+    "model_digest": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9._:/-]+(@sha256:[a-f0-9]{64})?$",
+      "minLength": 3,
+      "maxLength": 256,
+      "description": "Pinned inference model identifier and cryptographic digest/snapshot (e.g. openai/gpt-4.1@sha256:...)."
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "manifest_sha256", "args_sha256"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Canonical registered tool identifier."
+        },
+        "mcp_server": {
+          "type": ["string", "null"],
+          "description": "Pinned MCP server identifier or URI if invoked over MCP."
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 digest of the pinned tool schema & description (MCP rug-pull guard)."
+        },
+        "args_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 digest of RFC 8785 canonicalized tool arguments (avoids logging raw PII in audit index)."
+        },
+        "idempotency_key": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        }
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["allow", "deny", "require_hitl", "escalate"],
+      "description": "Deterministic Policy Enforcement Point decision prior to tool execution."
+    },
+    "verdict_reason": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "Machine-readable policy rule ID or denial rationale."
+    },
+    "prev_receipt_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Lowercase hex SHA-256 of the immediately preceding WORM receipt in this tenant chain (64 zeros for genesis)."
+    },
+    "receipt_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Lowercase hex SHA-256 over RFC 8785 JCS canonical JSON of all receipt fields excluding receipt_sha256."
+    },
+    "hitl_receipt_sig": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["approver_sub", "approved_at_utc", "algorithm", "signature"],
+          "properties": {
+            "approver_sub": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Authenticated human approver identity (must differ from agent act.sub)."
+            },
+            "approved_at_utc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "algorithm": {
+              "type": "string",
+              "enum": ["Ed25519", "ES256", "RS256"]
+            },
+            "key_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "signature": {
+              "type": "string",
+              "minLength": 32,
+              "description": "Base64url detached signature binding approver_sub, tool.manifest_sha256, tool.args_sha256, and prev_receipt_sha256."
+            }
+          }
+        }
+      ],
+      "description": "Cryptographic human-in-the-loop approval signature; MUST be non-null whenever verdict is require_hitl."
+    },
+    "chargeback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org", "bu", "team", "env", "user"],
+      "properties": {
+        "org": { "type": "string", "minLength": 1 },
+        "bu": { "type": "string", "minLength": 1 },
+        "team": { "type": "string", "minLength": 1 },
+        "env": { "type": "string", "enum": ["dev", "staging", "prod"] },
+        "user": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "verdict": { "const": "require_hitl" }
+    }
+  },
+  "then": {
+    "properties": {
+      "hitl_receipt_sig": { "type": "object" }
+    }
+  },
+  "$defs": {
+    "nested_actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sub"],
+      "properties": {
+        "sub": { "type": "string", "minLength": 1 },
+        "client_id": { "type": "string" }
+      }
+    }
+  }
+}

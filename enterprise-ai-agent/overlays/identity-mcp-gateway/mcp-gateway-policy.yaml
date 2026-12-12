@@ -1,0 +1,117 @@
+# Enterprise MCP Gateway Policy Template
+# Enforces: Deny-by-default CEL/OPA tool ACLs, user ∩ agent PEP, RFC 8693 OBO,
+# SSRF metadata IP blocks, CVE-2025-54136 schema-hash pinning, and <30 tool budget.
+apiVersion: gateway.enterprise-ai.internal/v1alpha1
+kind: MCPGatewayPolicy
+metadata:
+  name: enterprise-default-mcp-policy
+  namespace: agent-platform
+spec:
+  defaultAction: DENY
+  failClosedOnPolicyTimeoutMs: 150
+
+  protocol:
+    transport: streamable-http
+    requiredVersion: "2026-07-28"
+    requireMtlsSpiffe: true
+    bindSessionToIdentity: true
+    rejectUnauthenticatedStdioBridges: true
+
+  identity:
+    spiffeTrustDomain: "spiffe://corp.example"
+    requireRfc8693Obo: true
+    requiredClaims:
+      - "sub"
+      - "act.sub"
+      - "tenant_id"
+      - "scope"
+    maxDelegationDepth: 2
+    maxAccessTokenTtlSeconds: 300
+    forbidSharedStaticApiKeys: true
+
+  authorizationPep:
+    engine: openfga # openfga | cedar | opa
+    intersectionRule: "user_permissions INTERSECT agent_capabilities INTERSECT tenant_boundary"
+    celPreCheck: |
+      has(request.auth.claims.sub) &&
+      has(request.auth.claims.act.sub) &&
+      request.auth.claims.act.sub.startsWith("spiffe://corp.example/") &&
+      request.auth.claims.tenant_id == request.headers["x-tenant-id"] &&
+      !request.tool.requiresHitl || has(request.headers["x-hitl-receipt-sha256"])
+
+  toolBudget:
+    maxActiveToolsPerTurn: 25 # Strict <30 ceiling
+    deferLoadingDefault: true
+    toolSearchMetaTool: "gateway_search_tools"
+
+  ssrfProtection:
+    blockPrivateAndLinkLocalEgress: true
+    blockedCidrs:
+      - "169.254.169.254/32" # AWS / GCP / Azure IMDSv1 & IMDS
+      - "169.254.170.2/32"   # AWS ECS Task Metadata
+      - "169.254.0.0/16"     # IPv4 Link-Local
+      - "fd00:ec2::254/128"  # AWS IPv6 IMDS
+      - "fe80::/10"          # IPv6 Link-Local
+      - "127.0.0.0/8"        # Loopback
+      - "::1/128"            # IPv6 Loopback
+      - "10.0.0.0/8"         # RFC1918 (override only via explicit internal service allowlist)
+      - "172.16.0.0/12"      # RFC1918
+      - "192.168.0.0/16"     # RFC1918
+    blockedHostnames:
+      - "metadata.google.internal"
+      - "metadata.goog"
+      - "169.254.169.254"
+      - "localhost"
+    disableHttpRedirects: true
+    requireDnsResolutionBeforeConnect: true
+
+  registryMirror:
+    url: "https://mcp-registry.internal/v1"
+    allowPublicRegistryFallback: false
+    requireSignedProvenance: true
+
+  # CVE-2025-54136 Rug-Pull Protection: Pin exact SHA-256 of tools/list schema + descriptions
+  schemaHashPins:
+    onMismatch: BLOCK_AND_ALERT_SECOPS
+    reverifyIntervalSeconds: 300
+    servers:
+      - serverId: "salesforce-crm-prod"
+        upstreamUrl: "https://api.salesforce.com/services/mcp/v1"
+        pinnedVersion: "2026.11.0"
+        toolsListSha256: "REPLACE_WITH_APPROVED_64_HEX_SHA256_OF_CANONICAL_TOOLS_LIST"
+        deferLoading: true
+        allowedTools:
+          - name: "sf_query_account"
+            riskTier: "LOW"
+            requiresHitl: false
+            requiredScopes: ["api", "sf:account:read"]
+          - name: "sf_update_opportunity"
+            riskTier: "HIGH"
+            requiresHitl: true
+            requiredScopes: ["api", "sf:opportunity:write"]
+
+      - serverId: "sap-cap-finance"
+        upstreamUrl: "https://erp-cap.internal.corp.example/mcp"
+        pinnedVersion: "1.4.2"
+        toolsListSha256: "REPLACE_WITH_APPROVED_64_HEX_SHA256_OF_CANONICAL_TOOLS_LIST"
+        deferLoading: true
+        allowedTools:
+          - name: "sap_get_invoice_status"
+            riskTier: "LOW"
+            requiresHitl: false
+            requiredScopes: ["sap:invoice:read"]
+          - name: "sap_create_vendor_payment"
+            riskTier: "CRITICAL"
+            requiresHitl: true
+            requiredScopes: ["sap:payment:post"]
+
+      - serverId: "snowflake-cortex-analytics"
+        upstreamUrl: "https://acct.snowflakecomputing.com/api/v2/mcp"
+        pinnedVersion: "2026.10.1"
+        toolsListSha256: "REPLACE_WITH_APPROVED_64_HEX_SHA256_OF_CANONICAL_TOOLS_LIST"
+        deferLoading: true
+        allowedTools:
+          - name: "snowflake_cortex_analyst_query"
+            riskTier: "LOW"
+            requiresHitl: false
+            requiredScopes: ["session:role:AGENT_RO_ROLE"]

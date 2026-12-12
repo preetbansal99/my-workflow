@@ -1,0 +1,178 @@
+# GitLab CI Two-Tier Enterprise Agent Evaluation Pipeline
+# Tier 1 (PR / Merge Request): Fast DeepEval gate + Wilson 95% CI lower bound
+# Tier 2 (Nightly Schedule): inspect-ai --epochs 4 pass^k consistency gate
+
+stages:
+  - hygiene
+  - tier1-pr-eval
+  - tier2-nightly-pass-k
+
+variables:
+  PYTHON_IMAGE: "python:3.11-slim"
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  TIER1_MIN_WILSON_FLOOR: "0.85"
+  TIER2_PASS_K_EPOCHS: "4"
+  TIER2_MIN_PASS_K_FLOOR: "0.80"
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+.python_eval_base:
+  image: $PYTHON_IMAGE
+  cache:
+    key: "${CI_COMMIT_REF_SLUG}-eval-py311"
+    paths:
+      - .cache/pip
+  before_script:
+    - python3 --version
+    - python3 -m pip install --no-cache-dir -r evals/requirements.txt
+
+unicode_hygiene_check:
+  stage: hygiene
+  image: $PYTHON_IMAGE
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - AGENTS.md
+        - "**/AGENTS.md"
+        - "**/SKILL.md"
+        - core/**/*
+        - overlays/**/*
+        - policies/**/*
+  script:
+    - |
+      python3 - <<'PY'
+      import pathlib, sys
+      BIDI = {0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069}
+      INVIS = {0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF}
+      errors = []
+      for p in sorted(pathlib.Path(".").rglob("*")):
+          if p.is_file() and p.name in {"AGENTS.md", "SKILL.md"}:
+              for ln, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                  for ch in line:
+                      cp = ord(ch)
+                      if cp in BIDI or cp in INVIS or (0xE0000 <= cp <= 0xE007F):
+                          errors.append(f"{p}:{ln}: forbidden Unicode U+{cp:04X}")
+      if errors:
+          print("\n".join(errors), file=sys.stderr)
+          sys.exit(1)
+      print("Unicode hygiene check passed.")
+      PY
+
+# Tier 1: Fast Merge Request Gate using DeepEval + Wilson 95% CI Lower Bound
+deepeval_pr_gate:
+  extends: .python_eval_base
+  stage: tier1-pr-eval
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/**/*
+        - policies/**/*
+        - evals/**/*
+        - core/**/*
+        - overlays/**/*
+  script:
+    - python3 core/templates/eval_gate_wilson.py --synthetic
+    - deepeval test run evals/deepeval_suite.py -c
+    - |
+      python3 - <<'PY'
+      import json, pathlib, sys
+      # Normalize DeepEval test results into eval_gate_wilson.py format
+      report_path = pathlib.Path(".deepeval/.latest_test_run.json")
+      if not report_path.exists():
+          print("ERROR: DeepEval report not found at .deepeval/.latest_test_run.json", file=sys.stderr)
+          sys.exit(1)
+      data = json.loads(report_path.read_text(encoding="utf-8"))
+      test_cases = data.get("testData", {}).get("testCases", [])
+      passed = sum(1 for tc in test_cases if tc.get("success") is True)
+      total = len(test_cases)
+      pathlib.Path("evals/deepeval-summary.json").write_text(
+          json.dumps({"passed": passed, "total": total}, indent=2),
+          encoding="utf-8",
+      )
+      PY
+    - |
+      python3 core/templates/eval_gate_wilson.py \
+        --report evals/deepeval-summary.json \
+        --min-floor "${TIER1_MIN_WILSON_FLOOR}"
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - evals/deepeval-summary.json
+      - .deepeval/
+
+# Tier 2: Nightly Consistency Gate using inspect-ai (--epochs 4) pass^k metric
+# Measures whether every task succeeds consistently across all k=4 independent epochs.
+nightly_inspect_pass_k:
+  extends: .python_eval_base
+  stage: tier2-nightly-pass-k
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $RUN_NIGHTLY_EVAL == "true"'
+  script:
+    - mkdir -p evals/inspect-logs
+    - |
+      inspect eval evals/inspect_pass_k.py \
+        --epochs "${TIER2_PASS_K_EPOCHS}" \
+        --log-dir evals/inspect-logs \
+        --log-format json
+    - |
+      python3 - <<'PY'
+      import collections, json, os, pathlib, sys
+
+      epochs = int(os.environ.get("TIER2_PASS_K_EPOCHS", "4"))
+      log_files = sorted(pathlib.Path("evals/inspect-logs").glob("*.json"))
+      if not log_files:
+          print("ERROR: No inspect-ai JSON logs produced.", file=sys.stderr)
+          sys.exit(1)
+
+      latest = json.loads(log_files[-1].read_text(encoding="utf-8"))
+      samples = latest.get("samples", [])
+      if not samples:
+          print("ERROR: No samples found in inspect-ai log.", file=sys.stderr)
+          sys.exit(1)
+
+      per_task = collections.defaultdict(list)
+      for sample in samples:
+          sample_id = str(sample.get("id"))
+          scores = sample.get("scores", {})
+          # Sample passes if all registered scorers return C / 1 / True
+          ok = bool(scores) and all(
+              (s.get("value") in ("C", 1, 1.0, True))
+              for s in scores.values()
+              if isinstance(s, dict)
+          )
+          per_task[sample_id].append(ok)
+
+      # pass^k: task counts as passed ONLY if all k epochs succeeded
+      pass_k_successes = sum(
+          1 for outcomes in per_task.values()
+          if len(outcomes) >= epochs and all(outcomes[:epochs])
+      )
+      total_tasks = len(per_task)
+      summary = {
+          "metric": f"pass^{epochs}",
+          "passed": pass_k_successes,
+          "total": total_tasks,
+          "pass_k_rate": round(pass_k_successes / total_tasks, 6) if total_tasks else 0.0,
+      }
+      pathlib.Path("evals/inspect-pass-k-summary.json").write_text(
+          json.dumps(summary, indent=2),
+          encoding="utf-8",
+      )
+      print(json.dumps(summary, indent=2))
+      PY
+    - |
+      python3 core/templates/eval_gate_wilson.py \
+        --report evals/inspect-pass-k-summary.json \
+        --min-floor "${TIER2_MIN_PASS_K_FLOOR}"
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths:
+      - evals/inspect-logs/
+      - evals/inspect-pass-k-summary.json

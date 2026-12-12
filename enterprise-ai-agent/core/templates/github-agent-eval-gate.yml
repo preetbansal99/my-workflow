@@ -1,0 +1,182 @@
+name: Enterprise Agent Eval & Unicode Hygiene Gate
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "AGENTS.md"
+      - "**/AGENTS.md"
+      - "**/SKILL.md"
+      - "core/**"
+      - "overlays/**"
+      - "src/**"
+      - "policies/**"
+      - "evals/**"
+      - ".github/workflows/agent-eval-gate.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-eval-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unicode-hygiene:
+    name: Block Trojan Source Bidi & TR39 Confusables
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Scan AGENTS.md and SKILL.md for Trojan Source & TR39 Hygiene
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import sys
+          import unicodedata
+
+          # Trojan Source bidirectional control characters (CVE-2021-42574)
+          BIDI_FORBIDDEN = {
+              0x202A, 0x202B, 0x202C, 0x202D, 0x202E,  # LRE, RLE, PDF, LRO, RLO
+              0x2066, 0x2067, 0x2068, 0x2069,          # LRI, RLI, FSI, PDI
+              0x200E, 0x200F, 0x061C,                  # LRM, RLM, ALM
+          }
+
+          # TR39 / prompt-injection invisible & tag characters
+          TR39_INVISIBLE = {
+              0x00AD,  # Soft hyphen
+              0x034F,  # Combining grapheme joiner
+              0x180E,  # Mongolian vowel separator
+              0x200B,  # Zero-width space
+              0x200C,  # Zero-width non-joiner
+              0x200D,  # Zero-width joiner
+              0x2060,  # Word joiner
+              0xFEFF,  # BOM / zero-width no-break space
+          }
+          TAG_BLOCK_START, TAG_BLOCK_END = 0xE0000, 0xE007F
+
+          # Common TR39 Cyrillic/Greek confusable codepoints used to spoof Latin identifiers
+          TR39_CONFUSABLE_MAP = {
+              "\u0410": "A", "\u0412": "B", "\u0421": "C", "\u0415": "E",
+              "\u041D": "H", "\u0406": "I", "\u041A": "K", "\u041C": "M",
+              "\u041E": "O", "\u0420": "P", "\u0422": "T", "\u0425": "X",
+              "\u0430": "a", "\u0435": "e", "\u0456": "i", "\u043E": "o",
+              "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x",
+              "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z",
+              "\u0397": "H", "\u0399": "I", "\u039A": "K", "\u039C": "M",
+              "\u039D": "N", "\u039F": "O", "\u03A1": "P", "\u03A4": "T",
+              "\u03A7": "X", "\u03BF": "o", "\u03B1": "a",
+          }
+
+          root = pathlib.Path(".")
+          targets = sorted(
+              p for p in root.rglob("*")
+              if p.is_file() and p.name in {"AGENTS.md", "SKILL.md"}
+          )
+
+          if not targets:
+              print("ERROR: No AGENTS.md or SKILL.md files found to scan.", file=sys.stderr)
+              sys.exit(1)
+
+          findings = []
+          token_re = re.compile(r"\S+")
+
+          for path in targets:
+              raw = path.read_text(encoding="utf-8", errors="strict")
+              for lineno, line in enumerate(raw.splitlines(), start=1):
+                  for col, ch in enumerate(line, start=1):
+                      cp = ord(ch)
+                      if cp in BIDI_FORBIDDEN:
+                          findings.append(
+                              f"{path}:{lineno}:{col}: Trojan Source bidi U+{cp:04X} ({unicodedata.name(ch, 'UNKNOWN')})"
+                          )
+                      elif cp in TR39_INVISIBLE or (TAG_BLOCK_START <= cp <= TAG_BLOCK_END):
+                          findings.append(
+                              f"{path}:{lineno}:{col}: TR39 invisible/tag U+{cp:04X} ({unicodedata.name(ch, 'UNKNOWN')})"
+                          )
+                      elif ch in TR39_CONFUSABLE_MAP:
+                          findings.append(
+                              f"{path}:{lineno}:{col}: TR39 confusable U+{cp:04X} (looks like '{TR39_CONFUSABLE_MAP[ch]}')"
+                          )
+
+                  # Mixed-script check within individual tokens (Latin + Cyrillic/Greek)
+                  for m in token_re.finditer(line):
+                      tok = m.group(0)
+                      scripts = set()
+                      for ch in tok:
+                          if ch.isalpha():
+                              name = unicodedata.name(ch, "")
+                              if "LATIN" in name:
+                                  scripts.add("LATIN")
+                              elif "CYRILLIC" in name:
+                                  scripts.add("CYRILLIC")
+                              elif "GREEK" in name:
+                                  scripts.add("GREEK")
+                      if "LATIN" in scripts and len(scripts) > 1:
+                          findings.append(
+                              f"{path}:{lineno}: Mixed-script TR39 token detected ({sorted(scripts)}): {tok!r}"
+                          )
+
+          if findings:
+              print("BLOCKED: Unicode hygiene violations detected:", file=sys.stderr)
+              for f in findings:
+                  print(f"  - {f}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"PASS: Scanned {len(targets)} AGENTS.md/SKILL.md files with 0 Unicode hygiene violations.")
+          PY
+
+  promptfoo-wilson-gate:
+    name: Promptfoo Eval + Wilson 95% CI Gate
+    needs: unicode-hygiene
+    runs-on: ubuntu-latest
+    env:
+      MIN_WILSON_FLOOR: "0.85"
+      EVAL_REPORT_PATH: "evals/promptfoo-results.json"
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify Wilson Gate Self-Test
+        run: python3 core/templates/eval_gate_wilson.py --synthetic
+
+      - name: Run Promptfoo Red-Team & Functional Evals
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+        run: |
+          npx --yes promptfoo@latest eval \
+            -c evals/promptfooconfig.yaml \
+            --no-cache \
+            --output "${EVAL_REPORT_PATH}"
+
+      - name: Enforce Wilson 95% Confidence Lower Bound
+        run: |
+          python3 core/templates/eval_gate_wilson.py \
+            --report "${EVAL_REPORT_PATH}" \
+            --min-floor "${MIN_WILSON_FLOOR}"
+
+      - name: Upload Eval Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promptfoo-eval-report
+          path: ${{ env.EVAL_REPORT_PATH }}
+          retention-days: 30

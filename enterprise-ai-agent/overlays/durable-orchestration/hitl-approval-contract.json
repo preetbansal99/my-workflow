@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enterprise-ai-agent.internal/contracts/hitl-approval-contract.v1.json",
+  "title": "OWASP AISVS C9.2 Tamper-Resistant HITL Approval & Signed Receipt Contract",
+  "description": "5-step cryptographic approval lifecycle binding human attestation to exact canonicalized agent tool arguments, preventing parameter tampering, replay, and self-approval.",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "standard_alignment",
+    "step_1_approval_request",
+    "step_2_reviewer_presentation",
+    "step_3_signed_receipt",
+    "step_4_verification_gate",
+    "step_5_execution_receipt"
+  ],
+  "properties": {
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "standard_alignment": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": ["OWASP-AISVS-C9.2", "OWASP-ASI09", "RFC-8785-JCS", "RFC-7515-JWS"]
+    },
+    "step_1_approval_request": {
+      "type": "object",
+      "description": "Step 1: Immutable request freeze & RFC 8785 JSON Canonicalization Scheme (JCS) SHA-256 hash generated prior to pause.",
+      "required": [
+        "approval_id",
+        "tenant_id",
+        "workflow_engine",
+        "workflow_id",
+        "run_id",
+        "step_id",
+        "initiator_sub",
+        "agent_spiffe_id",
+        "tool_name",
+        "tool_schema_sha256",
+        "canonical_args_jcs",
+        "payload_sha256",
+        "risk_tier",
+        "idempotency_key",
+        "nonce",
+        "created_at",
+        "expires_at"
+      ],
+      "properties": {
+        "approval_id": { "type": "string", "format": "uuid" },
+        "tenant_id": { "type": "string", "minLength": 1 },
+        "workflow_engine": {
+          "type": "string",
+          "enum": ["temporal", "langgraph", "restate", "adk", "bedrock-agentcore"]
+        },
+        "workflow_id": { "type": "string", "minLength": 1 },
+        "run_id": { "type": "string", "minLength": 1 },
+        "step_id": { "type": "string", "minLength": 1 },
+        "initiator_sub": { "type": "string", "minLength": 1 },
+        "agent_spiffe_id": {
+          "type": "string",
+          "pattern": "^spiffe://[^/]+/.+$"
+        },
+        "tool_name": { "type": "string", "minLength": 1 },
+        "tool_schema_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "canonical_args_jcs": {
+          "type": "string",
+          "description": "RFC 8785 canonical JSON string of exact tool arguments."
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 hex digest of (tenant_id || tool_name || tool_schema_sha256 || canonical_args_jcs || nonce)."
+        },
+        "risk_tier": {
+          "type": "string",
+          "enum": ["MEDIUM", "HIGH", "CRITICAL"]
+        },
+        "blast_radius": {
+          "type": "object",
+          "properties": {
+            "monetary_impact_usd": { "type": "number", "minimum": 0 },
+            "records_affected_estimate": { "type": "integer", "minimum": 0 },
+            "reversible": { "type": "boolean" },
+            "external_side_effect": { "type": "boolean" }
+          }
+        },
+        "idempotency_key": { "type": "string", "minLength": 16 },
+        "nonce": { "type": "string", "minLength": 24 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "step_2_reviewer_presentation": {
+      "type": "object",
+      "description": "Step 2: Out-of-band trusted UI presentation preventing raw prompt-injection spoofing.",
+      "required": [
+        "presentation_channel",
+        "rendered_diff_sha256",
+        "delegation_chain",
+        "policy_prechecks",
+        "dual_approval_required"
+      ],
+      "properties": {
+        "presentation_channel": {
+          "type": "string",
+          "enum": ["enterprise-approval-portal", "slack-signed-modal", "servicenow-change-task", "teams-adaptive-card"]
+        },
+        "rendered_diff_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "summary_plain_text": {
+          "type": "string",
+          "description": "Server-generated deterministic summary (never LLM-authored free text)."
+        },
+        "delegation_chain": {
+          "type": "object",
+          "required": ["sub", "act"],
+          "properties": {
+            "sub": { "type": "string" },
+            "act": {
+              "type": "object",
+              "required": ["sub"],
+              "properties": { "sub": { "type": "string" } }
+            }
+          }
+        },
+        "policy_prechecks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["policy_id", "result"],
+            "properties": {
+              "policy_id": { "type": "string" },
+              "result": { "type": "string", "enum": ["PASS", "WARN", "ESCALATE"] }
+            }
+          }
+        },
+        "dual_approval_required": { "type": "boolean" }
+      }
+    },
+    "step_3_signed_receipt": {
+      "type": "object",
+      "description": "Step 3: Cryptographic human attestation (WebAuthn/FIDO2 AAL2+ or KMS-backed JWS).",
+      "required": [
+        "receipt_id",
+        "approval_id",
+        "decision",
+        "approver_sub",
+        "approver_role",
+        "auth_level_aal",
+        "bound_payload_sha256",
+        "bound_nonce",
+        "issued_at",
+        "signature_alg",
+        "key_id",
+        "jws_signature"
+      ],
+      "properties": {
+        "receipt_id": { "type": "string", "format": "uuid" },
+        "approval_id": { "type": "string", "format": "uuid" },
+        "decision": {
+          "type": "string",
+          "enum": ["APPROVE", "REJECT", "EXPIRED"]
+        },
+        "approver_sub": { "type": "string", "minLength": 1 },
+        "approver_role": { "type": "string", "minLength": 1 },
+        "auth_level_aal": {
+          "type": "string",
+          "enum": ["AAL2", "AAL3"]
+        },
+        "mfa_assertion_ref": { "type": "string" },
+        "bound_payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bound_nonce": { "type": "string", "minLength": 24 },
+        "justification": { "type": "string", "maxLength": 1000 },
+        "issued_at": { "type": "string", "format": "date-time" },
+        "signature_alg": {
+          "type": "string",
+          "enum": ["EdDSA", "ES256", "ES384"]
+        },
+        "key_id": { "type": "string", "minLength": 1 },
+        "jws_signature": { "type": "string", "minLength": 32 },
+        "co_signers": {
+          "type": "array",
+          "description": "Required when dual_approval_required is true.",
+          "items": {
+            "type": "object",
+            "required": ["approver_sub", "bound_payload_sha256", "key_id", "jws_signature"],
+            "properties": {
+              "approver_sub": { "type": "string" },
+              "bound_payload_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "key_id": { "type": "string" },
+              "jws_signature": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "step_4_verification_gate": {
+      "type": "object",
+      "description": "Step 4: Fail-closed pre-execution Policy Enforcement Point (PEP) checks before tool invocation.",
+      "required": [
+        "verified_at",
+        "verifier_service_spiffe_id",
+        "signature_valid",
+        "payload_hash_matched",
+        "tool_schema_hash_matched",
+        "separation_of_duties_passed",
+        "not_expired",
+        "nonce_consumed_atomically",
+        "gate_verdict"
+      ],
+      "properties": {
+        "verified_at": { "type": "string", "format": "date-time" },
+        "verifier_service_spiffe_id": {
+          "type": "string",
+          "pattern": "^spiffe://[^/]+/.+$"
+        },
+        "signature_valid": { "type": "boolean", "const": true },
+        "payload_hash_matched": { "type": "boolean", "const": true },
+        "tool_schema_hash_matched": { "type": "boolean", "const": true },
+        "separation_of_duties_passed": { "type": "boolean", "const": true },
+        "not_expired": { "type": "boolean", "const": true },
+        "nonce_consumed_atomically": { "type": "boolean", "const": true },
+        "gate_verdict": {
+          "type": "string",
+          "enum": ["ALLOW_EXECUTION", "DENY_AND_ALERT"]
+        }
+      }
+    },
+    "step_5_execution_receipt": {
+      "type": "object",
+      "description": "Step 5: Immutable WORM audit linkage binding signed approval to tool execution result.",
+      "required": [
+        "execution_id",
+        "approval_receipt_sha256",
+        "tool_response_sha256",
+        "execution_status",
+        "worm_audit_log_uri",
+        "worm_chain_prev_hash",
+        "worm_chain_entry_hash",
+        "completed_at"
+      ],
+      "properties": {
+        "execution_id": { "type": "string", "format": "uuid" },
+        "approval_receipt_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "tool_response_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "execution_status": {
+          "type": "string",
+          "enum": ["SUCCEEDED", "FAILED_COMPENSATED", "BLOCKED_BY_PEP"]
+        },
+        "checkpoint_ref": { "type": "string" },
+        "worm_audit_log_uri": { "type": "string", "format": "uri" },
+        "worm_chain_prev_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "worm_chain_entry_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "completed_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "examples": [
+    {
+      "contract_version": "1.0.0",
+      "standard_alignment": ["OWASP-AISVS-C9.2", "OWASP-ASI09", "RFC-8785-JCS", "RFC-7515-JWS"],
+      "step_1_approval_request": {
+        "approval_id": "5b1f0f6d-8d62-4e7e-9c9c-1b6a2c4f9011",
+        "tenant_id": "acme-corp-prod",
+        "workflow_engine": "temporal",
+        "workflow_id": "ap-invoice-payout-88412",
+        "run_id": "0194b1e0-5c77-7a10-b2a8-112233445566",
+        "step_id": "execute_erp_wire_payout",
+        "initiator_sub": "oidc|alice.smith@acme.example",
+        "agent_spiffe_id": "spiffe://acme.example/ns/agents/sa/ap-payout-agent",
+        "tool_name": "sap_create_vendor_payment",
+        "tool_schema_sha256": "3f9a1c2d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef",
+        "canonical_args_jcs": "{\"amount_usd\":18500.00,\"currency\":\"USD\",\"invoice_id\":\"INV-2026-9941\",\"vendor_id\":\"VND-4021\"}",
+        "payload_sha256": "8c14e45fceea167a5a36dedd4bea2543a9d22f9b112233445566778899aabbcc",
+        "risk_tier": "CRITICAL",
+        "blast_radius": {
+          "monetary_impact_usd": 18500.0,
+          "records_affected_estimate": 1,
+          "reversible": false,
+          "external_side_effect": true
+        },
+        "idempotency_key": "idem-ap-88412-inv-2026-9941",
+        "nonce": "nnc_7f9a8b6c5d4e3f2a1b0c9d8e7f6a5b4c",
+        "created_at": "2026-12-01T14:00:00Z",
+        "expires_at": "2026-12-01T18:00:00Z"
+      },
+      "step_2_reviewer_presentation": {
+        "presentation_channel": "enterprise-approval-portal",
+        "rendered_diff_sha256": "2a4b6c8d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3",
+        "summary_plain_text": "Authorize SAP vendor payment of USD 18,500.00 to VND-4021 for INV-2026-9941.",
+        "delegation_chain": {
+          "sub": "oidc|alice.smith@acme.example",
+          "act": {
+            "sub": "spiffe://acme.example/ns/agents/sa/ap-payout-agent"
+          }
+        },
+        "policy_prechecks": [
+          { "policy_id": "POL-FIN-VENDOR-ALLOWLIST", "result": "PASS" },
+          { "policy_id": "POL-FIN-DUAL-CONTROL-10K", "result": "ESCALATE" }
+        ],
+        "dual_approval_required": true
+      },
+      "step_3_signed_receipt": {
+        "receipt_id": "7d2e9a1b-4c5d-4e6f-8a9b-0c1d2e3f4a5b",
+        "approval_id": "5b1f0f6d-8d62-4e7e-9c9c-1b6a2c4f9011",
+        "decision": "APPROVE",
+        "approver_sub": "oidc|bob.chen@acme.example",
+        "approver_role": "VP_FINANCE_CONTROLLER",
+        "auth_level_aal": "AAL3",
+        "mfa_assertion_ref": "webauthn:cred_9921_ctr_48",
+        "bound_payload_sha256": "8c14e45fceea167a5a36dedd4bea2543a9d22f9b112233445566778899aabbcc",
+        "bound_nonce": "nnc_7f9a8b6c5d4e3f2a1b0c9d8e7f6a5b4c",
+        "justification": "Matched 3-way PO receipt #PO-7712.",
+        "issued_at": "2026-12-01T15:12:44Z",
+        "signature_alg": "EdDSA",
+        "key_id": "kms-hitl-ed25519-2026q4",
+        "jws_signature": "eyJhbGciOiJFZERTQSIsImtpZCI6Imttcy1oaXRsLWVkMjU1MTktMjAyNnE0In0..mockSigBase64UrlForTemplateOnly",
+        "co_signers": [
+          {
+            "approver_sub": "oidc|carol.diaz@acme.example",
+            "bound_payload_sha256": "8c14e45fceea167a5a36dedd4bea2543a9d22f9b112233445566778899aabbcc",
+            "key_id": "kms-hitl-ed25519-2026q4",
+            "jws_signature": "eyJhbGciOiJFZERTQSIsImtpZCI6Imttcy1oaXRsLWVkMjU1MTktMjAyNnE0In0..mockCoSigBase64UrlForTemplateOnly"
+          }
+        ]
+      },
+      "step_4_verification_gate": {
+        "verified_at": "2026-12-01T15:12:45Z",
+        "verifier_service_spiffe_id": "spiffe://acme.example/ns/platform/sa/mcp-gateway",
+        "signature_valid": true,
+        "payload_hash_matched": true,
+        "tool_schema_hash_matched": true,
+        "separation_of_duties_passed": true,
+        "not_expired": true,
+        "nonce_consumed_atomically": true,
+        "gate_verdict": "ALLOW_EXECUTION"
+      },
+      "step_5_execution_receipt": {
+        "execution_id": "9f8e7d6c-5b4a-4321-89ab-cdef01234567",
+        "approval_receipt_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+        "tool_response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "execution_status": "SUCCEEDED",
+        "checkpoint_ref": "temporal:ap-invoice-payout-88412:event-42",
+        "worm_audit_log_uri": "s3://acme-worm-audit-prod/2026/12/01/9f8e7d6c.json",
+        "worm_chain_prev_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "worm_chain_entry_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+        "completed_at": "2026-12-01T15:12:46Z"
+      }
+    }
+  ]
+}

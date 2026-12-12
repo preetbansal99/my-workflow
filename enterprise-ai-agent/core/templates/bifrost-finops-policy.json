@@ -1,0 +1,112 @@
+{
+  "schema_version": "bifrost-finops-policy/1.0",
+  "gateway": {
+    "engine": "maxim-bifrost",
+    "mode": "enterprise-strict",
+    "reject_untagged_requests": true,
+    "fail_closed": true
+  },
+  "chargeback": {
+    "required_tags": ["org", "bu", "team", "env", "user"],
+    "header_mapping": {
+      "org": "X-FinOps-Org",
+      "bu": "X-FinOps-BU",
+      "team": "X-FinOps-Team",
+      "env": "X-FinOps-Env",
+      "user": "X-FinOps-User"
+    },
+    "allowed_envs": ["dev", "staging", "prod"],
+    "missing_tag_status_code": 400,
+    "export_to_otel_attributes": true
+  },
+  "caching": {
+    "mode": "prompt_cache_only",
+    "prompt_cache": {
+      "enabled": true,
+      "enforce_static_system_prefix": true,
+      "vllm_cache_salt": {
+        "enabled": true,
+        "scope_template": "${org}:${bu}:${team}:${env}",
+        "forbid_cross_tenant_sharing": true
+      }
+    },
+    "semantic_cache": {
+      "enabled": false,
+      "apply_to_agent_loops": false,
+      "reason": "Semantic cache is explicitly disabled for multi-step agent loops to prevent stale tool-state replay and cross-context leakage."
+    }
+  },
+  "budgets": {
+    "currency": "USD",
+    "reset_timezone": "UTC",
+    "enforcement_mode": "hard_cap",
+    "exceeded_status_code": 429,
+    "default_per_run_hard_cap_usd": 0.50,
+    "teams": {
+      "platform-agents": {
+        "daily_hard_cap_usd": 250.00,
+        "monthly_hard_cap_usd": 5000.00,
+        "alert_thresholds_pct": [75, 90, 100],
+        "max_tokens_per_request": 4096
+      },
+      "secops-triage": {
+        "daily_hard_cap_usd": 150.00,
+        "monthly_hard_cap_usd": 3000.00,
+        "alert_thresholds_pct": [75, 90, 100],
+        "max_tokens_per_request": 4096
+      },
+      "finops-copilot": {
+        "daily_hard_cap_usd": 100.00,
+        "monthly_hard_cap_usd": 2000.00,
+        "alert_thresholds_pct": [75, 90, 100],
+        "max_tokens_per_request": 2048
+      }
+    }
+  },
+  "zdr_regional_routing": {
+    "enabled": true,
+    "require_zero_data_retention": true,
+    "provider_flags": {
+      "store": false,
+      "training_opt_out": true,
+      "log_retention_days": 0
+    },
+    "deny_cross_region_fallback": true,
+    "regions": {
+      "eu-central": {
+        "residency": "EU",
+        "zdr_verified": true,
+        "allowed_providers": ["azure-openai-swedencentral-zdr", "bedrock-eu-central-1", "vllm-eu-internal"],
+        "egress_proxy_required": true
+      },
+      "us-east": {
+        "residency": "US",
+        "zdr_verified": true,
+        "allowed_providers": ["anthropic-enterprise-zdr", "bedrock-us-east-1", "vllm-us-internal"],
+        "egress_proxy_required": true
+      },
+      "uk-south": {
+        "residency": "UK",
+        "zdr_verified": true,
+        "allowed_providers": ["bedrock-eu-west-2", "vllm-uk-internal"],
+        "egress_proxy_required": true
+      }
+    }
+  },
+  "auth_store_resilience": {
+    "pdp_timeout_ms": 1500,
+    "fail_closed_on_auth_store_error": true,
+    "auth_store_error_status_code": 503,
+    "never_return_401_on_auth_store_error": true,
+    "retry_after_seconds": 5,
+    "circuit_breaker": {
+      "failure_threshold": 5,
+      "open_duration_seconds": 30
+    }
+  },
+  "kill_switches": {
+    "external_control_plane_poll_seconds": 15,
+    "max_propagation_sla_seconds": 900,
+    "scopes": ["global", "org", "team", "tool"]
+  }
+}

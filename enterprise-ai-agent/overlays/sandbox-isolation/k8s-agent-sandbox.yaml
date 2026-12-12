@@ -1,0 +1,138 @@
+# Starter kubernetes-sigs/agent-sandbox Manifest
+# Includes:
+#   1. Dedicated ServiceAccount with automountServiceAccountToken: false
+#   2. SandboxTemplate (gVisor release-20261130.0+ or Kata v4.3.0+, zero secrets, RO config)
+#   3. SandboxWarmPool (pre-warmed isolated sandboxes)
+#   4. NetworkPolicy (default-deny egress + blocked port 53 DNS exfil + sandbox-router ingress-only)
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-sandbox-runner
+  namespace: agent-sandboxes
+automountServiceAccountToken: false
+---
+apiVersion: agents.x-k8s.io/v1alpha1
+kind: SandboxTemplate
+metadata:
+  name: enterprise-python-sandbox
+  namespace: agent-sandboxes
+  labels:
+    app.kubernetes.io/part-of: enterprise-ai-agent
+    security.enterprise-ai.internal/tier: isolated
+spec:
+  podTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: enterprise-agent-sandbox
+        sandbox.agents.x-k8s.io/template: enterprise-python-sandbox
+    spec:
+      runtimeClassName: gvisor # Switch to "kata-clh" on KVM-enabled nodes (Kata v4.3.0+)
+      serviceAccountName: agent-sandbox-runner
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostNetwork: false
+      hostPID: false
+      hostIPC: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sandbox
+          image: registry.internal.corp.example/agents/python-sandbox:2026.12.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            # Zero API keys or credentials in env vars; egress proxy injects auth headers out-of-band.
+            - name: HTTP_PROXY
+              value: "http://agent-egress-proxy.agent-platform.svc.cluster.local:3128"
+            - name: HTTPS_PROXY
+              value: "http://agent-egress-proxy.agent-platform.svc.cluster.local:3128"
+            - name: NO_PROXY
+              value: ""
+            - name: HOME
+              value: "/workspace"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+              ephemeral-storage: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+              ephemeral-storage: "1Gi"
+          volumeMounts:
+            - name: workspace-tmp
+              mountPath: /workspace
+            - name: tmp-dir
+              mountPath: /tmp
+            - name: agent-policy-ro
+              mountPath: /etc/agent-config
+              readOnly: true
+      volumes:
+        - name: workspace-tmp
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: tmp-dir
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: agent-policy-ro
+          configMap:
+            name: agent-readonly-instructions
+            defaultMode: 0444
+---
+apiVersion: agents.x-k8s.io/v1alpha1
+kind: SandboxWarmPool
+metadata:
+  name: enterprise-python-warmpool
+  namespace: agent-sandboxes
+spec:
+  replicas: 5
+  sandboxTemplateRef:
+    name: enterprise-python-sandbox
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-sandbox-zero-trust-netpol
+  namespace: agent-sandboxes
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: enterprise-agent-sandbox
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Ingress permitted ONLY from the trusted sandbox-router component
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agent-sandboxes
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sandbox-router
+      ports:
+        - protocol: TCP
+          port: 8888
+  egress:
+    # Default-deny ALL egress (including UDP/TCP port 53 DNS, metadata 169.254.169.254,
+    # and internal cluster services) EXCEPT the authenticating HTTP CONNECT egress proxy.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agent-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agent-egress-proxy
+      ports:
+        - protocol: TCP
+          port: 3128
