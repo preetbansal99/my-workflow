@@ -1,0 +1,74 @@
+{
+  "mcpServers": {
+    "postgres-mcp": {
+      "command": "npx",
+      "args": ["-y", "postgres-mcp", "--access-mode=restricted"],
+      "env": {
+        "DATABASE_URI": "${POSTGRES_READONLY_URL}"
+      },
+      "disabled": true,
+      "notes": "crystaldba/postgres-mcp — Read-only restricted Postgres inspection, EXPLAIN plans, and index advisor."
+    },
+    "dbhub": {
+      "command": "npx",
+      "args": ["-y", "@bytebase/dbhub", "--transport", "stdio", "--readonly"],
+      "env": {
+        "DSN": "${DBHUB_READONLY_DSN}"
+      },
+      "disabled": true,
+      "notes": "bytebase/dbhub — Universal read-only SQL database gateway MCP."
+    },
+    "clickhouse": {
+      "command": "uvx",
+      "args": ["mcp-clickhouse"],
+      "env": {
+        "CLICKHOUSE_HOST": "${CLICKHOUSE_HOST}",
+        "CLICKHOUSE_PORT": "${CLICKHOUSE_PORT:-8443}",
+        "CLICKHOUSE_USER": "${CLICKHOUSE_READONLY_USER}",
+        "CLICKHOUSE_PASSWORD": "${CLICKHOUSE_READONLY_PASSWORD}",
+        "CLICKHOUSE_SECURE": "true"
+      },
+      "disabled": true,
+      "notes": "ClickHouse/mcp-clickhouse — OLAP query & schema inspection MCP."
+    },
+    "motherduck": {
+      "command": "uvx",
+      "args": ["mcp-server-motherduck", "--read-only", "--db-path", "${MOTHERDUCK_DB:-md:}"],
+      "env": {
+        "motherduck_token": "${MOTHERDUCK_TOKEN}"
+      },
+      "disabled": true,
+      "notes": "motherduckdb/mcp-server-motherduck — Read-only MotherDuck / DuckDB analytical queries."
+    },
+    "grafana": {
+      "command": "mcp-grafana",
+      "args": ["-t", "stdio"],
+      "env": {
+        "GRAFANA_URL": "${GRAFANA_URL}",
+        "GRAFANA_API_KEY": "${GRAFANA_SERVICE_ACCOUNT_TOKEN}"
+      },
+      "disabled": true,
+      "notes": "grafana/mcp-grafana — Query Prometheus/Loki/Tempo metrics, logs, alerts, and dashboards."
+    },
+    "signoz": {
+      "command": "signoz-mcp-server",
+      "args": [],
+      "env": {
+        "SIGNOZ_URL": "${SIGNOZ_URL}",
+        "SIGNOZ_API_KEY": "${SIGNOZ_API_KEY}"
+      },
+      "disabled": true,
+      "notes": "SigNoz/signoz-mcp-server — OpenTelemetry traces, metrics, and APM triage."
+    },
+    "sentry": {
+      "command": "npx",
+      "args": ["-y", "@sentry/mcp-server@latest"],
+      "env": {
+        "SENTRY_ACCESS_TOKEN": "${SENTRY_AUTH_TOKEN}",
+        "SENTRY_HOST": "${SENTRY_HOST:-sentry.io}"
+      },
+      "disabled": true,
+      "notes": "Sentry MCP (sentry mcp) — Error triage, stacktrace inspection, and release regression lookup."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# Squawk PostgreSQL Zero-Downtime Migration Linter Configuration
+# https://squawkhq.com/docs/rules
+
+# Assume PostgreSQL 17+ semantics for CONCURRENTLY, lock timeouts, and constraint validation
+pg-version = "17.0"
+
+# Enforce strict zero-downtime DDL rules
+excluded-rules = []
+
+# Note: Keep lock-timeout warnings enabled so every migration sets SET lock_timeout = '2s';
+# Keep require-concurrent-index-creation, require-concurrent-index-deletion,
+# ban-char-field, prefer-robust-stmts, adding-not-nullable-field, and changing-column-type active.

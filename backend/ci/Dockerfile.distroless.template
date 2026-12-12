@@ -1,0 +1,40 @@
+# Hardened Multi-Stage Distroless Container Template (Node.js 24 on Debian 13, non-root)
+# Pin base digests in production releases and verify with hadolint + trivy.
+
+# --- Stage 1: Dependencies & Build ---
+FROM node:24-bookworm-slim AS builder
+
+WORKDIR /app
+
+COPY package.json package-lock.json* pnpm-lock.yaml* ./
+RUN if [ -f pnpm-lock.yaml ]; then \
+      corepack enable && pnpm install --frozen-lockfile; \
+    elif [ -f package-lock.json ]; then \
+      npm ci; \
+    else \
+      npm install; \
+    fi
+
+COPY tsconfig*.json ./
+COPY src ./src
+RUN npm run build
+
+# Prune devDependencies for minimal runtime surface
+RUN if [ -f package-lock.json ]; then npm prune --omit=dev; fi
+
+# --- Stage 2: Minimal Non-Root Distroless Runtime ---
+FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runtime
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=3000
+
+COPY --from=builder --chown=nonroot:nonroot /app/package.json ./
+COPY --from=builder --chown=nonroot:nonroot /app/node_modules ./node_modules
+COPY --from=builder --chown=nonroot:nonroot /app/dist ./dist
+
+EXPOSE 3000
+
+# Distroless runs as UID 65532 (nonroot) with no shell / package manager
+CMD ["dist/server.js"]

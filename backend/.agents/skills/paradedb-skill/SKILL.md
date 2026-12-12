@@ -1,0 +1,136 @@
+---
+name: paradedb
+description: >
+  Expert guidance on ParadeDB text and vector search, hybrid search
+  (BM25 + semantic), filters, facets, joins, and aggregations in Postgres. Use when writing
+  ParadeDB queries, creating ParadeDB indexes, indexing vectors, configuring
+  tokenizers, or implementing Elasticsearch-quality search in Postgres.
+---
+
+# ParadeDB Skill
+
+ParadeDB makes text and vector search, filters, facets, and joins fast in Postgres with the `pg_search` extension.
+
+Use this skill when users ask about:
+
+- ParadeDB indexes, BM25 scoring, and relevance ranking
+- Vector search and hybrid search (keyword + semantic, fused with reciprocal rank fusion)
+- Tokenizers, token filters, fuzzy matching, and phrase queries
+- Facets, aggregations, snippets/highlighting, joins, and query tuning
+
+For up-to-date ParadeDB documentation, always fetch the documentation index
+(`llms.txt`) using the bundled script at `scripts/paradedb-docs`.
+Resolve that path relative to the directory containing this `SKILL.md`, not
+relative to the current working directory or repo root.
+
+```bash
+scripts/paradedb-docs llms.txt
+```
+
+Once you have the index, fetch only the pages relevant to the user's question.
+Pass the path after `/docs/` from an index URL, including the `.md` suffix.
+Common commands include:
+
+```bash
+# Getting started and application integrations
+scripts/paradedb-docs start/configure-your-environment.md
+scripts/paradedb-docs reference/indexing/create-index.md
+scripts/paradedb-docs reference/indexing/field-types/scalar.md
+scripts/paradedb-docs reference/indexing/partition-by.md
+scripts/paradedb-docs reference/indexing/field-types/text.md
+scripts/paradedb-docs reference/full-text/match.md
+scripts/paradedb-docs reference/full-text/score.md
+scripts/paradedb-docs reference/filtering-and-sorting/top-k.md
+
+# Filters, facets, and joins
+scripts/paradedb-docs reference/filtering-and-sorting/filtering/overview.md
+scripts/paradedb-docs reference/filtering-and-sorting/filtering/indexed.md
+scripts/paradedb-docs reference/filtering-and-sorting/filtering/external-indexes.md
+scripts/paradedb-docs reference/aggregates/overview.md
+scripts/paradedb-docs reference/aggregates/facets.md
+scripts/paradedb-docs reference/aggregates/limitations.md
+scripts/paradedb-docs reference/joins/overview.md
+
+# Vector and hybrid search
+scripts/paradedb-docs reference/indexing/field-types/vector.md
+scripts/paradedb-docs reference/vector/querying.md
+scripts/paradedb-docs reference/vector/tuning.md
+scripts/paradedb-docs reference/hybrid/rrf.md
+
+# Tokenizers and token filters
+scripts/paradedb-docs reference/tokenizers/overview.md
+scripts/paradedb-docs reference/token-filters/overview.md
+scripts/paradedb-docs reference/tokenizers/available-tokenizers/jieba.md
+scripts/paradedb-docs reference/tokenizers/available-tokenizers/chinese-compatible.md
+
+# Performance, upgrades, and index maintenance
+scripts/paradedb-docs operate/performance-tuning/reads.md
+scripts/paradedb-docs operate/deploy/upgrading.md
+scripts/paradedb-docs operate/index-maintenance/reindexing.md
+
+# SQL APIs and runtime settings
+scripts/paradedb-docs reference/operators-and-functions.md
+scripts/paradedb-docs reference/sql-functions.md
+scripts/paradedb-docs reference/configuration.md
+```
+
+Use the operator reference to choose search predicates, the SQL function reference
+for callable APIs and index inspection, and the configuration reference for runtime
+settings. Consult the relevant `operate/` pages in the index for deployment,
+maintenance, upgrades, and performance tuning.
+
+After a successful fetch, treat that content as cached session context and
+reuse it for later ParadeDB questions in the same session if applicable.
+Do not refetch on every turn when the previously fetched docs are still
+available and relevant.
+
+The tool uses curl internally and requires network access. Make sure you run it with network access.
+If you have to ask the user for permission to run the tool, make sure to ask them to allow you to run
+the command for all arguments so you can fetch every page.
+
+Do **not** use any tool other than `scripts/paradedb-docs` to fetch documentation.
+
+## Response Guidelines
+
+1. Prefer runnable SQL examples over prose-only answers.
+2. State ParadeDB/Postgres version assumptions when syntax may differ. Some features are only
+   available in newer versions, so when you have database access and the answer depends on
+   one, check first with `SELECT extversion FROM pg_extension WHERE extname = 'pg_search';`.
+3. If behavior is uncertain, call it out explicitly instead of guessing.
+4. Prefer current search operators and `pdb.*` query builders, scoring, and highlighting
+   functions over deprecated syntax unless the user requests compatibility with an older
+   version. Do not replace every `paradedb` occurrence: `USING paradedb`, runtime settings
+   such as `paradedb.enable_custom_scan`, and documented operational functions in the
+   `paradedb` schema are current. Check the SQL function and configuration references
+   before changing those names.
+5. Use `CREATE INDEX ... USING paradedb` and call it a ParadeDB index. Omit the
+   deprecated `key_field` option in new examples. The index supports text
+   and vector search, filtering, aggregates, and Top K queries. Use BM25 when referring
+   to the text relevance scoring algorithm.
+6. On ParadeDB 0.28.0+, use `pdb.vector(N)` and the matching `pdb.vector_*_ops`
+   operator class for new vector columns. Native vectors require only `pg_search`.
+   Existing pgvector `vector(N)` columns can still be indexed by ParadeDB using
+   the compatible operator class. Vector search works best on mostly static
+   datasets while incremental index maintenance is in development. Fetch
+   `reference/indexing/field-types/vector.md` and `reference/vector/querying.md`
+   before writing vector queries, and `reference/hybrid/rrf.md` for hybrid queries.
+7. Query normalized tables directly when the workload fits ParadeDB's join
+   pushdown requirements. For row-returning Top K joins and aggregates over
+   joined tables, check the requirements in `reference/joins/overview.md` and
+   `reference/aggregates/limitations.md`. Use `EXPLAIN` to verify whether
+   ParadeDB accelerates the join.
+
+## Network Failure Rules (Mandatory)
+
+If any documentation cannot be fetched due to DNS/network/access errors:
+
+1. State clearly that live docs could not be accessed and include the actual error.
+2. If you have cached session docs from an earlier successful fetch, say that
+   you can continue from that cached copy unless the user wants to stop.
+3. If you do not have cached session docs, ask whether to proceed with
+   local/repo-only context or to retry later.
+4. Do **not** invent or infer doc URLs, page paths, or feature availability.
+5. Do **not** present unverified links as real.
+6. Label any fallback statements as assumptions and keep them minimal.
+
+Never silently switch to guessed documentation structure when network access fails.

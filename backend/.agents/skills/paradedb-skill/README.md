@@ -1,0 +1,80 @@
+<h1 align="center">
+  <a href="https://paradedb.com">
+    <picture align=center>
+      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/paradedb/paradedb/raw/main/docs/logo/paradedb-logo-dark-large.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://github.com/paradedb/paradedb/raw/main/docs/logo/paradedb-logo-light-large.svg">
+      <img alt="The ParadeDB logo." src="https://github.com/paradedb/paradedb/raw/main/docs/logo/paradedb-logo-light-large.svg">
+    </picture>
+  </a>
+  <br>
+</h1>
+
+<h2 align="center">Just use Postgres</h2>
+
+<p align="center">
+  Fast text and vector search, filters, facets, and joins in Postgres.
+</p>
+
+<h3 align="center">
+  <a href="https://paradedb.com">Website</a> &bull;
+  <a href="https://www.paradedb.com/docs/start/introduction">Docs</a> &bull;
+  <a href="https://paradedb.com/slack">Community</a> &bull;
+  <a href="https://paradedb.com/blog/">Blog</a> &bull;
+  <a href="https://www.paradedb.com/docs/project/changelog">Changelog</a>
+</h3>
+
+---
+
+# ParadeDB Agent Skills
+
+Agent skills for building with [ParadeDB](https://paradedb.com). The first skill, `paradedb`, helps with text and vector search, filters, facets, and joins in Postgres. Once installed, it activates when you ask your agent about:
+
+- ParadeDB
+- ParadeDB indexing and BM25 scoring
+- Full-text search in Postgres
+- Vector and hybrid search in Postgres
+- Filters, facets, joins, and aggregations
+- Elasticsearch alternatives for Postgres
+
+> [!NOTE]
+> ParadeDB also supports MCP integrations. For setup instructions, use
+> [https://www.paradedb.com/docs/start/ai-agents](https://www.paradedb.com/docs/start/ai-agents).
+> The `/mcp` route is a protocol endpoint, not a human-readable docs page.
+
+## Installation
+
+From your project directory, run:
+
+```bash
+npx skills add paradedb/agent-skills
+```
+
+Choose your coding agent when prompted. For supported agents and installer
+options, see the [Skills CLI documentation](https://github.com/vercel-labs/skills#supported-agents).
+
+## Implementation
+
+Instead of bundling static docs that can become stale, this skill instructs agents to fetch the latest ParadeDB docs to answer your questions.
+The skill includes a tiny script called `scripts/paradedb-docs` that allows the agent to fetch only the documentation using `curl`. This approach ensures the agent sees the
+full content of docs instead of a summarized view and makes it easy to allow the agent to fetch the docs freely without also granting it unrestricted access to `curl`.
+
+See [`scripts/paradedb-docs`](./scripts/paradedb-docs) for the implementation.
+
+### Example Prompts
+
+See [EXAMPLES.md](EXAMPLES.md) for categorized prompt examples.
+
+## Links
+
+- [ParadeDB Documentation](https://www.paradedb.com/docs/start/introduction)
+- [ParadeDB AI Agents Guide](https://www.paradedb.com/docs/start/ai-agents)
+- [LLM-Optimized Docs](https://www.paradedb.com/llms-full.txt)
+- [ParadeDB GitHub](https://github.com/paradedb/paradedb)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to update and release the skill.
+
+## License
+
+MIT License. See [LICENSE](LICENSE) for details.
