@@ -1,0 +1,105 @@
+{
+  "version": "1.0.0",
+  "purpose": "Open-license self-hosted fallback font mappings and @font-face metric-override checklist for zero-CLS webfont parity.",
+  "mappings": {
+    "Sohne": {
+      "aliases": ["Söhne", "Soehne", "Sohne Buch", "Sohne Kraftig", "Neue Haas Grotesk", "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text Pro"],
+      "primaryFallback": "Inter",
+      "secondaryFallback": "Geist",
+      "genericFamily": "sans-serif",
+      "metricOverrides": {
+        "size-adjust": "100.5%",
+        "ascent-override": "92%",
+        "descent-override": "22%",
+        "line-gap-override": "0%"
+      }
+    },
+    "Neue Haas Grotesk": {
+      "aliases": ["NHaasGroteskDSPro", "NHaasGroteskTXPro", "Helvetica Neue"],
+      "primaryFallback": "Inter",
+      "secondaryFallback": "Geist",
+      "genericFamily": "sans-serif",
+      "metricOverrides": {
+        "size-adjust": "101%",
+        "ascent-override": "93%",
+        "descent-override": "23%",
+        "line-gap-override": "0%"
+      }
+    },
+    "Circular": {
+      "aliases": ["Circular Std", "Circular Pro", "CircularXX"],
+      "primaryFallback": "Plus Jakarta Sans",
+      "secondaryFallback": "DM Sans",
+      "genericFamily": "sans-serif",
+      "metricOverrides": {
+        "size-adjust": "99%",
+        "ascent-override": "94%",
+        "descent-override": "24%",
+        "line-gap-override": "0%"
+      }
+    },
+    "PP Editorial New": {
+      "aliases": ["Editorial New", "PPEditorialNew"],
+      "primaryFallback": "Instrument Serif",
+      "secondaryFallback": "Newsreader",
+      "genericFamily": "serif",
+      "metricOverrides": {
+        "size-adjust": "102%",
+        "ascent-override": "90%",
+        "descent-override": "20%",
+        "line-gap-override": "0%"
+      }
+    },
+    "GT America": {
+      "aliases": ["GT America Standard", "GT America Extended", "GTAmerica"],
+      "primaryFallback": "IBM Plex Sans",
+      "secondaryFallback": "Inter",
+      "genericFamily": "sans-serif",
+      "metricOverrides": {
+        "size-adjust": "98.5%",
+        "ascent-override": "91%",
+        "descent-override": "22%",
+        "line-gap-override": "0%"
+      }
+    },
+    "Monospace": {
+      "aliases": ["SF Mono", "SFMono-Regular", "Berkeley Mono", "Sohne Mono", "Soehne Mono", "GT America Mono", "Dank Mono", "Operator Mono", "monospace"],
+      "primaryFallback": "JetBrains Mono",
+      "secondaryFallback": "Geist Mono",
+      "genericFamily": "monospace",
+      "metricOverrides": {
+        "size-adjust": "97.5%",
+        "ascent-override": "90%",
+        "descent-override": "22%",
+        "line-gap-override": "0%"
+      }
+    }
+  },
+  "fontFaceMetricOverrideChecklist": [
+    {
+      "descriptor": "font-display",
+      "recommended": "swap",
+      "rule": "Use font-display: swap (or optional for strict zero-FOUT display headers) on every self-hosted @font-face."
+    },
+    {
+      "descriptor": "size-adjust",
+      "recommended": "97% - 103%",
+      "rule": "Scale fallback glyph advance widths so line-wrapping matches the target font and prevents vertical reflow."
+    },
+    {
+      "descriptor": "ascent-override",
+      "recommended": "90% - 95%",
+      "rule": "Align cap-height and ascender box above the baseline to eliminate heading jump during font swap."
+    },
+    {
+      "descriptor": "descent-override",
+      "recommended": "20% - 25%",
+      "rule": "Match descender box depth below baseline to keep button and input vertical centering identical."
+    },
+    {
+      "descriptor": "line-gap-override",
+      "recommended": "0%",
+      "rule": "Pin line-gap-override to 0% so explicit CSS line-height controls vertical rhythm without OS font metric drift."
+    }
+  ]
+}
