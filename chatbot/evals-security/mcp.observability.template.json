@@ -1,0 +1,33 @@
+{
+  "mcpServers": {
+    "langfuse": {
+      "command": "npx",
+      "args": ["-y", "langfuse-mcp"],
+      "env": {
+        "LANGFUSE_PUBLIC_KEY": "${LANGFUSE_PUBLIC_KEY}",
+        "LANGFUSE_SECRET_KEY": "${LANGFUSE_SECRET_KEY}",
+        "LANGFUSE_HOST": "${LANGFUSE_HOST:-https://cloud.langfuse.com}"
+      },
+      "disabled": true,
+      "notes": "Built-in Langfuse MCP or avivsinai/langfuse-mcp for querying traces, scores, datasets, and latency regressions."
+    },
+    "arize-phoenix": {
+      "url": "${PHOENIX_BASE_URL:-http://localhost:6006}/mcp",
+      "transport": "streamable-http",
+      "headers": {
+        "Authorization": "Bearer ${PHOENIX_API_KEY}"
+      },
+      "disabled": true,
+      "notes": "Arize-ai/phoenix built-in /mcp endpoint for span inspection, datasets, and eval experiments."
+    },
+    "confident-ai": {
+      "url": "https://mcp.confident-ai.com/mcp",
+      "transport": "streamable-http",
+      "headers": {
+        "CONFIDENT_API_KEY": "${CONFIDENT_API_KEY}"
+      },
+      "disabled": true,
+      "notes": "Confident AI / DeepEval hosted MCP server for eval runs and regression metrics."
+    }
+  }
+}

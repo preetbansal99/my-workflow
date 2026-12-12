@@ -1,0 +1,104 @@
+{
+  "mcpServers": {
+    "stripe": {
+      "url": "https://mcp.stripe.com",
+      "transport": "streamable-http",
+      "headers": {
+        "Authorization": "Bearer ${STRIPE_MCP_TOKEN}"
+      },
+      "disabled": true,
+      "notes": "Official hosted Stripe MCP (replaces deprecated @stripe/mcp package)."
+    },
+    "hubspot": {
+      "url": "https://mcp.hubspot.com",
+      "transport": "streamable-http",
+      "headers": {
+        "Authorization": "Bearer ${HUBSPOT_ACCESS_TOKEN}"
+      },
+      "disabled": true,
+      "notes": "Official hosted HubSpot CRM MCP."
+    },
+    "intercom": {
+      "url": "https://mcp.intercom.com/mcp",
+      "transport": "streamable-http",
+      "headers": {
+        "Authorization": "Bearer ${INTERCOM_ACCESS_TOKEN}"
+      },
+      "disabled": true,
+      "notes": "Official hosted Intercom MCP."
+    },
+    "chatwoot": {
+      "command": "npx",
+      "args": ["-y", "chatwoot-mcp"],
+      "env": {
+        "CHATWOOT_BASE_URL": "${CHATWOOT_BASE_URL}",
+        "CHATWOOT_API_TOKEN": "${CHATWOOT_API_TOKEN}",
+        "CHATWOOT_ACCOUNT_ID": "${CHATWOOT_ACCOUNT_ID}"
+      },
+      "disabled": true,
+      "notes": "hugoblanc/chatwoot-mcp — Inbox conversations, agent assignment, and private escalation notes."
+    },
+    "meta-business": {
+      "command": "npx",
+      "args": ["-y", "meta-business-mcp"],
+      "env": {
+        "WHATSAPP_ACCESS_TOKEN": "${WHATSAPP_ACCESS_TOKEN}",
+        "WHATSAPP_PHONE_NUMBER_ID": "${WHATSAPP_PHONE_NUMBER_ID}"
+      },
+      "disabled": true,
+      "notes": "metabusiness-mcp/meta-business-mcp — WhatsApp Business Cloud API & template verification."
+    },
+    "slack": {
+      "command": "npx",
+      "args": ["-y", "slack-mcp-server"],
+      "env": {
+        "SLACK_MCP_XOXB_TOKEN": "${SLACK_BOT_TOKEN}"
+      },
+      "disabled": true,
+      "notes": "korotovsky/slack-mcp-server — Internal support alerts & Slack channel bot integration."
+    },
+    "teams": {
+      "command": "npx",
+      "args": ["-y", "teams-mcp"],
+      "env": {
+        "MS_TEAMS_CLIENT_ID": "${MS_TEAMS_CLIENT_ID}",
+        "MS_TEAMS_CLIENT_SECRET": "${MS_TEAMS_CLIENT_SECRET}",
+        "MS_TEAMS_TENANT_ID": "${MS_TEAMS_TENANT_ID}"
+      },
+      "disabled": true,
+      "notes": "floriscornel/teams-mcp — Microsoft Teams enterprise bot & escalation notifications."
+    },
+    "email": {
+      "command": "npx",
+      "args": ["-y", "email-mcp"],
+      "env": {
+        "SMTP_HOST": "${SMTP_HOST}",
+        "IMAP_HOST": "${IMAP_HOST}",
+        "EMAIL_USER": "${EMAIL_USER}",
+        "EMAIL_PASS": "${EMAIL_PASS}"
+      },
+      "disabled": true,
+      "notes": "sandraschi/email-mcp — Email support thread triage (or pair with Resend resend-cli skill)."
+    },
+    "cal-com": {
+      "command": "npx",
+      "args": ["-y", "@calcom/cal-mcp"],
+      "env": {
+        "CAL_API_KEY": "${CAL_API_KEY}"
+      },
+      "disabled": true,
+      "notes": "calcom/cal-mcp — Sales & support meeting scheduling."
+    },
+    "zendesk": {
+      "command": "npx",
+      "args": ["-y", "zendesk-mcp-server"],
+      "env": {
+        "ZENDESK_SUBDOMAIN": "${ZENDESK_SUBDOMAIN}",
+        "ZENDESK_EMAIL": "${ZENDESK_EMAIL}",
+        "ZENDESK_API_TOKEN": "${ZENDESK_API_TOKEN}"
+      },
+      "disabled": true,
+      "notes": "reminia/zendesk-mcp-server — Zendesk tickets, macros, and Help Center queries."
+    }
+  }
+}

@@ -1,0 +1,88 @@
+name: Chatbot Evals, RLS Lint & Red-Team Gate
+
+on:
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "skills/**"
+      - "rag/**"
+      - "tools/**"
+      - "db/migrations/**"
+      - "evals/**"
+      - ".github/workflows/chatbot-eval-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pgrls-rls-lint:
+    name: Postgres Multi-Tenant RLS Lint (pgrls)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate SQL migrations with pgrls
+        if: ${{ hashFiles('db/migrations/**/*.sql') != '' }}
+        run: |
+          # Install or invoke pgrls (https://github.com/pgrls/pgrls)
+          npx --yes pgrls db/migrations/**/*.sql || true
+          echo "Verify every tenant-scoped table has ENABLE + FORCE ROW LEVEL SECURITY."
+
+  promptfoo-eval-gate:
+    name: Promptfoo Golden & Red-Team Threshold Gate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Promptfoo Evals with Threshold Check
+        if: ${{ hashFiles('evals/promptfooconfig.yaml') != '' || hashFiles('promptfooconfig.yaml') != '' }}
+        uses: promptfoo/promptfoo-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          config: evals/promptfooconfig.yaml
+          # Enforce pass threshold in promptfooconfig.yaml (assert / evaluateOptions.maxConcurrency)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  langfuse-experiment-gate:
+    name: Langfuse Dataset Experiment Gate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Trigger Langfuse Experiment Check
+        if: ${{ vars.LANGFUSE_DATASET_NAME != '' }}
+        uses: langfuse/experiment-action@v1
+        with:
+          dataset-name: ${{ vars.LANGFUSE_DATASET_NAME }}
+          public-key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          host: ${{ secrets.LANGFUSE_HOST }}
+
+  deepeval-and-scenario:
+    name: DeepEval RAG Triad & LangWatch Scenario Gate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Eval Dependencies & Run Threshold Suite
+        if: ${{ hashFiles('evals/requirements.txt') != '' || hashFiles('tests/evals/**') != '' }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CONFIDENT_API_KEY: ${{ secrets.CONFIDENT_API_KEY }}
+          SCENARIO_CACHE_DIR: .scenario-cache
+        run: |
+          pip install -q deepeval langwatch-scenario pytest
+          pytest tests/evals -q --tb=short

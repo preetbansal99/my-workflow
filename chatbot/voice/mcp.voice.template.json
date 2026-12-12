@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "livekit-docs": {
+      "url": "https://docs.livekit.io/mcp/",
+      "transport": "streamable-http",
+      "disabled": false,
+      "notes": "Official LiveKit Agents & SIP documentation MCP."
+    },
+    "twilio-docs": {
+      "url": "https://mcp.twilio.com/docs",
+      "transport": "streamable-http",
+      "disabled": true,
+      "notes": "Official Twilio Programmable Voice & SIP documentation MCP."
+    },
+    "twilio-alpha": {
+      "command": "npx",
+      "args": ["-y", "@twilio-alpha/mcp", "${TWILIO_ACCOUNT_SID}/${TWILIO_API_KEY}:${TWILIO_API_SECRET}"],
+      "disabled": true,
+      "notes": "Twilio API MCP server for phone numbers, call logs, and SIP trunk inspection."
+    },
+    "elevenlabs": {
+      "url": "https://api.elevenlabs.io/v1/mcp",
+      "transport": "streamable-http",
+      "headers": {
+        "xi-api-key": "${ELEVENLABS_API_KEY}"
+      },
+      "disabled": true,
+      "notes": "Hosted ElevenLabs Voice & TTS MCP server."
+    }
+  }
+}
