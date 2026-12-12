@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "21st-magic": {
+      "type": "http",
+      "url": "https://21st.dev/api/mcp",
+      "headers": {
+        "x-api-key": "${API_KEY_21ST}"
+      },
+      "notes": "Optional 21st.dev MCP server (set API_KEY_21ST in environment; free tier allows up to 2 component generations/day)"
+    }
+  }
+}
