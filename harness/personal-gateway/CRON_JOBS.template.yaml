@@ -1,0 +1,35 @@
+# Scheduled Cron Jobs Template for Gateway Daemon
+# Modeled on Hermes / OpenClaw suspend-aware scheduler with quiet-hours & coalesce rules.
+
+version: 1
+timezone: "UTC"
+quiet_hours:
+  enabled: true
+  start: "23:00"
+  end: "07:30"
+  allow_critical_alerts: true
+
+jobs:
+  - id: morning-briefing
+    schedule: "0 8 * * *"
+    mode: personal-ops
+    coalesce_missed: true
+    max_runtime_sec: 120
+    prompt: "Check overnight emails, calendar events, and open CI alerts; post one concise morning digest."
+    channels: ["telegram", "slack"]
+
+  - id: daily-memory-consolidation
+    schedule: "30 23 * * *"
+    mode: memory-maintenance
+    coalesce_missed: false
+    max_runtime_sec: 180
+    prompt: "Consolidate today's session JSONL traces into daily Markdown memory and re-index SQLite/FTS/QMD."
+    channels: []
+
+  - id: security-drift-audit
+    schedule: "0 3 * * 1"
+    mode: security-audit
+    coalesce_missed: true
+    max_runtime_sec: 300
+    prompt: "Run mcp-sentinel, dependency audit, and workspace secret check; notify only if findings > 0."
+    channels: ["slack"]

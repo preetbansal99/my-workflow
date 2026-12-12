@@ -1,0 +1,31 @@
+# Autonomous Worker Manifest Template (OpenFang HAND.toml Pattern)
+# Configures a 24/7 bounded worker with explicit schedule, capabilities, budgets, and HITL gates.
+
+[worker]
+id = "ops-triage-worker"
+description = "24/7 triage worker for inbound alerts, inbox summarization, and read-only diagnostics."
+enabled = true
+mode = "personal-ops"
+isolation = "container" # none | worktree | container | microvm
+
+[schedule]
+heartbeat_interval_sec = 900
+cron_file = "CRON_JOBS.yaml"
+suspend_aware = true
+coalesce_missed_ticks = true
+
+[budgets]
+max_tokens_per_run = 40000
+max_daily_cost_usd = 5.00
+max_tool_calls_per_tick = 20
+
+[capabilities]
+allowed_channels = ["telegram", "slack", "cli", "web"]
+allowed_tools = ["read", "search", "skill", "mcp_discover"]
+auto_approved_actions = ["post_digest_to_self_dm"]
+hitl_required_actions = ["send_external_email", "merge_pr", "modify_production_infra", "payment"]
+
+[receipts]
+enabled = true
+sign_tool_receipts = true
+log_path = "~/.harness/receipts/ops-triage-worker.jsonl"

@@ -1,0 +1,42 @@
+{
+  "mcpServers": {
+    "aquaman-secret-broker": {
+      "command": "npx",
+      "args": ["-y", "@tech4242/aquaman-mcp"],
+      "disabled": true,
+      "notes": "tech4242/aquaman — Credential/secret broker keeping raw API keys outside the agent sandbox."
+    },
+    "mcp-discover-funnel": {
+      "command": "npx",
+      "args": ["-y", "mcp-funnel"],
+      "disabled": true,
+      "notes": "Brusdeylins/mcp-funnel or samanhappy/mcphub — Aggregate & dynamically filter 100+ MCP tools behind search."
+    },
+    "humanlayer": {
+      "command": "npx",
+      "args": ["-y", "@humanlayer/mcp"],
+      "env": {
+        "HUMANLAYER_API_KEY": "${HUMANLAYER_API_KEY}"
+      },
+      "disabled": true,
+      "notes": "humanlayer/humanlayer — Async Slack/Email/Web human-in-the-loop approval gates for risky tool calls."
+    },
+    "langfuse": {
+      "command": "npx",
+      "args": ["-y", "langfuse-mcp"],
+      "env": {
+        "LANGFUSE_PUBLIC_KEY": "${LANGFUSE_PUBLIC_KEY}",
+        "LANGFUSE_SECRET_KEY": "${LANGFUSE_SECRET_KEY}",
+        "LANGFUSE_HOST": "${LANGFUSE_HOST:-http://localhost:3001}"
+      },
+      "disabled": true,
+      "notes": "langfuse/langfuse — Inspect GenAI traces, prefix-cache metrics, and dataset runs."
+    },
+    "arize-phoenix": {
+      "url": "${PHOENIX_BASE_URL:-http://localhost:6006}/mcp",
+      "transport": "streamable-http",
+      "disabled": true,
+      "notes": "Arize-ai/phoenix — OpenTelemetry trace & eval inspection server."
+    }
+  }
+}

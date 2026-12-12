@@ -1,0 +1,48 @@
+# Agent Harness Verification Checkpoints Template
+# Executed by harness stop-hooks / CI before marking any build or harness iteration complete.
+
+version: 1
+checkpoints:
+  deterministic_gates:
+    - id: build_and_tests
+      description: "Project unit and integration tests pass with zero skipped assertions"
+      command: "${HARNESS_TEST_CMD:-echo 'Configure HARNESS_TEST_CMD'}"
+      required: true
+
+    - id: prefix_cache_stability
+      description: "Verify system prompt prefix contains no volatile timestamps and deterministic tool JSON ordering"
+      check_type: script
+      required: true
+
+    - id: zero_secrets_in_context
+      description: "Verify no raw API keys, private keys, or .env values leaked into agent transcripts, logs, or sandbox env"
+      patterns:
+        - "sk-[A-Za-z0-9]{20,}"
+        - "ghp_[A-Za-z0-9]{20,}"
+        - "AKIA[0-9A-Z]{16}"
+      required: true
+
+    - id: skill_frontmatter_valid
+      description: "Every SKILL.md contains valid YAML frontmatter with non-empty name and description"
+      glob: ".agents/skills/**/SKILL.md"
+      required: true
+
+    - id: mcp_config_valid
+      description: "Validate MCP JSON schemas and least-privilege tool scoping"
+      glob: "**/*mcp*.json"
+      required: false
+
+  trajectory_and_eval_gates:
+    - id: sandbox_benchmark
+      description: "Run isolated task benchmark (Harbor / Inspect AI / Promptfoo) on critical harness flows"
+      pass_rate_min: 0.90
+      required: true
+
+    - id: trajectory_efficiency
+      description: "Verify loop exits cleanly within max_turns without redundant re-reads or unapproved tool retries"
+      max_redundant_reads: 2
+      required: true
+
+    - id: skill_ci_regression
+      description: "Run skill regression checks (skilljack-evals / sample-agent-skill-eval) on skill trigger & output quality"
+      required: false

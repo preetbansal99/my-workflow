@@ -1,0 +1,319 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Lufox Digital GmbH
+version: 1
+skill_id: agent-harness
+
+preconditions:
+  - type: command
+    pattern: "git rev-parse --git-dir"
+    desc: "Must be a git repository"
+
+mechanical:
+  # Level 1 — Basic
+  - id: AH-01
+    type: file_exists
+    target: AGENTS.md
+    severity: error
+    desc: "AGENTS.md exists at repo root"
+
+  - id: AH-02
+    type: command
+    pattern: "awk 'END {exit !(NR<150)}' AGENTS.md"
+    severity: warning
+    desc: "AGENTS.md is compact index (<150 lines)"
+
+  # `value:` is not a field the runner reads: `type: regex` takes `pattern:`.
+  # The regex reached grep empty, and an empty pattern matches every line, so
+  # this checkpoint passed on any AGENTS.md — including one with no Commands
+  # section. It is also the one entry validate-checkpoints.sh rejects outright
+  # ("type regex requires 'pattern'").
+  - id: AH-03
+    type: regex
+    target: AGENTS.md
+    pattern: "(?i)## commands"
+    severity: warning
+    desc: "AGENTS.md documents available commands"
+
+  - id: AH-04
+    type: file_exists
+    target: docs
+    severity: warning
+    desc: "docs/ directory exists"
+
+  # Level 2 — Verified
+  # Note: Comprehensive AGENTS.md reference resolution is performed by
+  # scripts/verify-harness.sh (run via the harness-verify CI workflow).
+  # The mechanical checkpoint here cannot loop with shell `for/while` under
+  # the assessment runner's command allowlist; it relies on `xargs test`
+  # over extracted markdown link targets, which catches local file refs
+  # but not anchor targets or templated URLs (those are validated upstream
+  # in verify-harness.sh).
+  - id: AH-10
+    type: command
+    pattern: "grep -oP '\\[.*?\\]\\(\\K[^)]+' AGENTS.md | grep -v '^http' | grep -v '^#' | sed 's/[?#].*//' | xargs -r -I {} test -e {}"
+    severity: error
+    desc: "All AGENTS.md references resolve to existing files"
+
+  - id: AH-11
+    type: file_exists
+    target: docs/ARCHITECTURE.md
+    severity: warning
+    desc: "Architecture documentation exists"
+
+  # Forgejo/Gitea is a first-class platform for this skill (SKILL.md bootstrap
+  # table), so its workflow path belongs in the file list; without it a Forgejo
+  # repo with a working harness-verify workflow was reported as having none.
+  - id: AH-12
+    type: command
+    pattern: "cat .github/workflows/harness-verify.yml .forgejo/workflows/harness-verify.yml .gitea/workflows/harness-verify.yml .gitlab-ci.yml 2>/dev/null | grep -qE 'harness-verify|verify-harness'"
+    severity: warning
+    desc: "CI harness verification workflow exists (GitHub Actions, Forgejo Actions, or GitLab CI)"
+
+  # Level 3 — Enforced
+  # `org_provides:` adds the org-level fallback that scripts/verify-harness.sh
+  # already applies: GitHub serves `<org>/.github/pull_request_template.md` to
+  # every repo in the org, so a repo with no local template still has a working
+  # one. Without it, repos on an org template were reported as having none.
+  # Limits, deliberately matching verify-harness.sh: one path only (GitHub also
+  # honours `.github/` and `docs/` inside the org repo, and the contents API is
+  # case-sensitive — `PULL_REQUEST_TEMPLATE.md` is a distinct path), and the
+  # runner's check_org_provides returns "not found" when gh is missing or
+  # unauthenticated, so an unauthenticated run still reports this as failing.
+  - id: AH-20
+    type: file_exists
+    target: "{.github/pull_request_template.md,.github/PULL_REQUEST_TEMPLATE,.gitlab/merge_request_templates,.forgejo/pull_request_template.md,.gitea/pull_request_template.md}"
+    org_provides: "pull_request_template.md"
+    severity: warning
+    desc: "PR/MR template with harness checklist exists (repo-level, or org-level via <org>/.github)"
+
+  # `captainhook/hook-installer` is a composer PLUGIN: enabling it under
+  # config.allow-plugins is what activates the git hooks on `composer install`,
+  # and it leaves no post-install-cmd behind. Repos using it were reported as
+  # having no auto-activation at all. The files are read as JSON, the same test
+  # scripts/verify-harness.sh applies: allow-plugins permits the plugin (its
+  # entry is true, or allow-plugins is true), unless an installed-package list
+  # exists and lacks it: composer.lock (packages, packages-dev) or
+  # <vendor-dir>/composer/installed.json (config.vendor-dir, default vendor).
+  # No direct require entry is needed: TYPO3 extensions get the plugin through
+  # netresearch/typo3-ci-workflows and commit no composer.lock (#137). A text
+  # match accepted `true` under `extra` and missed a key and value on separate
+  # lines (#134). A multi-line pattern, because the runner refuses `&&`, `||`
+  # and `;` in a one-liner and screens a multi-line body as a script. With
+  # neither jq nor python3, or a list that cannot be read, the plugin case
+  # fails: unverifiable is never a pass. A vendor-dir that starts with `-` or
+  # `/` or contains `..` is treated as having no installed.json: it points
+  # outside the repository or would read as an option.
+  # python3 runs isolated (-I): the working directory is the assessed
+  # repository, and `import json` would otherwise load a json.py placed there.
+  - id: AH-21
+    type: command
+    pattern: |
+      cat .envrc .husky/*.sh .husky/_/*.sh composer.json package.json 2>/dev/null \
+        | grep -qE 'hooksPath|core\.hookspath|post-install-cmd|"prepare"' && exit 0
+      test -f composer.json || exit 1
+      if command -v jq >/dev/null 2>&1; then
+        vendor=$(jq -er '(if type == "object" then . else {} end) as $j
+          | ($j.config | if type == "object" then . else {} end) as $c
+          | $c["allow-plugins"] as $a
+          | if $a == true or (($a | type) == "object" and $a["captainhook/hook-installer"] == true)
+            then ($c["vendor-dir"] | if type == "string" and . != "" then . else "vendor" end)
+            else false end' composer.json 2>/dev/null) || exit 1
+        installed="./${vendor%/}/composer/installed.json"
+        case "$vendor" in -* | /* | *..*) installed="" ;; esac
+        for list in ./composer.lock "$installed"; do
+          test -n "$list" || continue
+          test -f "$list" || continue
+          jq -e '(if type == "array" then .
+              elif type == "object" then ([.packages, .["packages-dev"]] | map(arrays) | add // [])
+              else [] end)
+            | any(.[]; type == "object" and .name == "captainhook/hook-installer")' \
+            "$list" >/dev/null 2>&1 || exit 1
+        done
+        exit 0
+      elif command -v python3 >/dev/null 2>&1; then
+        python3 -I -c '
+      import json, os, sys
+      p = "captainhook/hook-installer"
+      j = json.load(open("composer.json", encoding="utf-8"))
+      c = j.get("config") if isinstance(j, dict) and isinstance(j.get("config"), dict) else {}
+      a = c.get("allow-plugins")
+      if not (a is True or (isinstance(a, dict) and a.get(p) is True)):
+          sys.exit(1)
+      v = c.get("vendor-dir") if isinstance(c.get("vendor-dir"), str) and c.get("vendor-dir") else "vendor"
+      lists = ["composer.lock"]
+      if not (v.startswith(("-", "/")) or ".." in v):
+          lists.append(os.path.join(".", v, "composer", "installed.json"))
+      for f in lists:
+          if not os.path.isfile(f):
+              continue
+          d = json.load(open(f, encoding="utf-8"))
+          pk = d if isinstance(d, list) else [e for k in ("packages", "packages-dev") if isinstance(d, dict) and isinstance(d.get(k), list) for e in d[k]]
+          if not any(isinstance(e, dict) and e.get("name") == p for e in pk):
+              sys.exit(1)
+      ' >/dev/null 2>&1
+      else
+        exit 1
+      fi
+    severity: warning
+    desc: "Git hooks auto-activate on clone (.envrc, .husky, composer/npm install hook, or captainhook hook-installer)"
+
+  # === RETRO-SKILL INTEGRATION ===
+  # The harness does not own learning, but verifies that integration points
+  # exist for retro-skill to route session learnings into the correct
+  # destination. See references/skill-integration-map.md (retro-skill section).
+
+  # `| head -1` dropped: head exits 0 on empty input, so it can only mask the
+  # status it forwards; `grep -q` alone carries the verdict. Forgejo/Gitea paths
+  # added to match AH-20. KNOWN LIMIT: this reads repo-local templates only. An
+  # org-level template's CONTENT cannot be reached from a checkpoint — resolving
+  # the owner needs `$(...)`, which the runner rejects, and `org_provides:` is an
+  # existence fallback for file_exists, not a content grep. A repo on an org
+  # template whose org template carries the retro question fails this check.
+  - id: AH-22
+    type: command
+    pattern: |
+      cat .github/pull_request_template.md \
+          .github/PULL_REQUEST_TEMPLATE/*.md \
+          .forgejo/pull_request_template.md \
+          .gitea/pull_request_template.md \
+          .gitlab/merge_request_templates/*.md 2>/dev/null \
+        | grep -qiE '(retro|reusable.*pattern)'
+    severity: warning
+    desc: "PR/MR template includes retro question for agent-authored work"
+    fix_skill: "retro"
+
+  - id: AH-23
+    type: file_exists
+    target: "{.claude/hooks/session-end.json,hooks/session-end.json}"
+    severity: info
+    desc: "SessionEnd hook configured (optional; enable for auto-trigger of /retro)"
+    fix_skill: "retro"
+
+  # === QUALITY DELEGATION ENFORCEMENT ===
+  # The harness delegates quality to specialist skills but MUST verify
+  # the delegation produces results. These checks verify that quality
+  # infrastructure exists and is properly configured.
+
+  - id: AH-30
+    type: file_exists
+    target: "{Build/Scripts/runTests.sh,runTests.sh,Makefile}"
+    severity: warning
+    desc: "Test runner infrastructure must exist (runTests.sh or Makefile with test targets)"
+
+  # PHPStan's own config discovery order is phpstan.neon, phpstan.neon.dist,
+  # phpstan.dist.neon; only the first two spellings were listed, so a project
+  # configured at level 9 in a .dist file was reported as below level 8.
+  - id: AH-31
+    requires: composer.json
+    type: command
+    pattern: "grep -hP '^\\s*level:\\s*(10|max|[89])' phpstan.neon phpstan.neon.dist phpstan.dist.neon Build/phpstan.neon Build/phpstan.neon.dist 2>/dev/null | grep -q ."
+    severity: warning
+    desc: "PHPStan must be configured at level 8+ (PHP projects only; level 10 recommended)"
+
+  # `desc: >-` reached the runner as the literal string ">-": its YAML reader is
+  # line-oriented and folded scalars are not among the shapes it collects, so
+  # every report line for this checkpoint read "[AH-32] >-" instead of the rule.
+  # Keep desc a single-line scalar. Skill/Python projects: prefer
+  # .pre-commit-config.yaml.
+  - id: AH-32
+    type: file_exists
+    target: "{.pre-commit-config.yaml,captainhook.json,lefthook.yml,lefthook.yaml,.lefthook.yml,.husky/pre-commit,.githooks/pre-commit}"
+    severity: warning
+    desc: "Git hooks configured for pre-commit quality checks (must mirror CI's fast checks — see references/enforcement-mechanisms.md, CI/Hook Parity Principle)"
+
+  # The unpruned find matched dependency trees: of 150 `*Test.php` hits in one
+  # TYPO3 extension, 112 were under .Build/vendor/. A project with no tests of
+  # its own passed on its dependencies' test suites. Prune those trees first,
+  # and keep BOTH groups parenthesised — without the parens `-prune -o` binds
+  # to the first -name only, and the trailing `-print` to the last. Pruning by
+  # -name rather than -path also catches a nested vendor/ or node_modules/.
+  - id: AH-33
+    type: command
+    pattern: 'find . \( -name .Build -o -name vendor -o -name node_modules \) -prune -o \( -name "*_test.go" -o -name "*Test.php" -o -name "*.test.[jt]s" -o -name "test_*.py" \) -print | grep -q .'
+    severity: error
+    desc: "Project must have at least one test file of its own (supports Go, PHP, JS, TS, Python)"
+
+  - id: AH-34
+    type: file_exists
+    target: "{infection.json5,infection.json}"
+    severity: info
+    desc: "Mutation testing configuration should exist for mature projects"
+
+  - id: AH-35
+    type: file_exists
+    target: codecov.yml
+    severity: info
+    desc: "Code coverage configuration should exist"
+
+  # `pattern: >-` reached the runner as the literal string ">-" and was rejected
+  # ("'>-' not in allowed command whitelist"): the runner's block-scalar
+  # collector matches `|` only, so under the current runner it never ran. A
+  # multi-line body is a `type: script`, screened by is_safe_script_text, which
+  # permits the `;` and `||` a script needs. Folding has to go with it: a
+  # literal-block line that STARTS with `||` is a bash syntax error, so the `||`
+  # moves to the end of its left operand. `| head -1` dropped — head exits 0 on
+  # empty input and only masks the status `grep -q` already carries.
+  # K5 matches ty (Astral's type checker) by its command `ty check`. A bare
+  # `ty` would match "type" and "pretty" in every workflow, so the word needs a
+  # left boundary; `\b` and `\<` are not POSIX ERE, hence the bracket class.
+  # pyright sits in K5 for the same reason: in K2 it matched "Copyright", so an
+  # SPDX header made any workflow or hook config count as a fast-check command.
+  - id: AH-36
+    type: script
+    pattern: |
+      K1='composer ci:|golangci-lint|go vet|gofmt|validate-skill|validate\.yml'
+      K2='markdownlint|yamllint|biome|eslint|tsc|ruff|black|mypy'
+      K3='prettier|stylelint|cargo clippy|cargo fmt|phpstan|psalm|rector'
+      K4='php-cs-fixer|phpcs|make lint|make site-lint|make cgl|make phpstan'
+      K5='(^|[^[:alnum:]_])(ty check|pyright)'
+      K="($K1|$K2|$K3|$K4|$K5)"
+      H='captainhook.json .githooks/ .husky/ lefthook.yml lefthook.yaml'
+      H="$H .lefthook.yml .pre-commit-config.yaml"
+      ! grep -rlE "$K" .github/workflows .gitlab-ci.yml 2>/dev/null | grep -q . ||
+        grep -rlE "$K" $H 2>/dev/null | grep -q .
+    severity: warning
+    desc: "If CI runs a fast-check command, a hook config should reference at least one fast-check command too (best-effort CI/hook parity)"
+
+  # A declaration that nothing executes reads as enforcement and buys false
+  # trust — the failure #61 measured one level down, where a correct check
+  # shipped by a skill was run in one trial of six. Both directions, so that a
+  # job without a declaration is caught as well as a declaration without a job.
+  - id: AH-37
+    type: script
+    requires: .harness/checkpoints.yml
+    command: |
+      D=".github/workflows .forgejo/workflows .gitlab-ci.yml"
+      grep -rq 'run-shipped-checkpoints' $D 2>/dev/null
+    severity: error
+    desc: ".harness/checkpoints.yml must be run by a CI job — a declaration nothing executes enforces nothing"
+    provenance: regression
+    source: https://github.com/lufox-digital/agent-harness-skill/issues/61
+
+llm_reviews:
+  - id: AH-40
+    desc: AGENTS.md Architecture and Key Decisions reflect current implementation
+    type: llm_review
+    severity: warning
+    domain: documentation
+    prompt: |
+      Read AGENTS.md (specifically the File Map and any references to docs/).
+      Then follow its references to architecture, decisions, and implementation files
+      (such as docs/ARCHITECTURE.md, docs/adr/, or similar).
+      Then read the primary implementation files referenced there.
+
+      Check for concrete contradictions between what AGENTS.md and its referenced
+      architecture docs describe and what the code actually does. Common failure modes
+      after a significant implementation change:
+        - A tool, binary, or technique mentioned in Key Decisions that has been removed
+          from the code (e.g. "uses splitsh-lite" but the script no longer downloads it)
+        - An algorithm or step in the Architecture description that no longer matches
+          the actual code flow
+        - A file listed in the File Map that no longer exists or has a different purpose
+
+      Do NOT flag style issues, naming conventions, or missing documentation for new
+      features (that is a separate concern). Only flag cases where AGENTS.md or its
+      referenced docs make a factually false claim about the current code.
+
+      Report: either a list of specific contradictions (AGENTS.md claim vs. actual code),
+      or "No contradictions found."
+    tags: [documentation, agents-md, accuracy, staleness]
