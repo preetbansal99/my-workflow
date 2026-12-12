@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "gtk-mcp": {
+      "command": "gtk-mcp",
+      "args": [],
+      "env": {
+        "GTK_A11Y": "atspi"
+      },
+      "disabled": false,
+      "notes": "alex-oleshkevich/gtk-mcp — Live GTK4/Libadwaita widget tree inspection, property checks, and UI automation."
+    },
+    "screen-mcp": {
+      "command": "npx",
+      "args": ["-y", "screen-mcp"],
+      "env": {
+        "DISPLAY": "${DISPLAY:-:99}",
+        "WAYLAND_DISPLAY": "${WAYLAND_DISPLAY:-wayland-1}"
+      },
+      "disabled": true,
+      "notes": "88plug/screen-mcp — Lightweight screenshot capture & pointer/keyboard verification under Xvfb/Wayland."
+    }
+  }
+}

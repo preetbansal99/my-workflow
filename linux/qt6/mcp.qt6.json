@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "qt-docs": {
+      "url": "https://qt-docs-mcp.qt.io/mcp",
+      "transport": "streamable-http",
+      "disabled": false,
+      "notes": "Official Qt 6 documentation MCP for verifying C++ / QML / CMake APIs."
+    },
+    "kwin-mcp": {
+      "command": "kwin-mcp",
+      "args": [],
+      "env": {
+        "QT_LINUX_ACCESSIBILITY_ALWAYS_ON": "1"
+      },
+      "disabled": false,
+      "notes": "isac322/kwin-mcp — Isolated kwin_wayland --virtual compositor + AT-SPI2 accessibility & screenshot automation."
+    }
+  }
+}

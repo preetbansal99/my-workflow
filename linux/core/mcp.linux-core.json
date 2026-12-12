@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "agent-workspace-linux": {
+      "command": "npx",
+      "args": ["-y", "@anthropic-ai/agent-workspace-linux"],
+      "disabled": true,
+      "notes": "Isolated Linux virtual desktop workspace MCP for GUI/Wayland/X11 tasks; enable when running inside a Linux host/VM workspace."
+    },
+    "computer-use-linux": {
+      "command": "npx",
+      "args": ["-y", "computer-use-linux-mcp"],
+      "env": {
+        "DISPLAY": "${DISPLAY:-:99}",
+        "WAYLAND_DISPLAY": "${WAYLAND_DISPLAY:-wayland-1}"
+      },
+      "disabled": true,
+      "notes": "Linux screen capture, keyboard/mouse input, and X11/Wayland automation inside isolated Xvfb/Weston sessions."
+    },
+    "wbox-mcp": {
+      "command": "wbox-mcp",
+      "args": ["--headless"],
+      "disabled": true,
+      "notes": "Rootless container/Wayland sandboxed GUI execution (wbox-mcp) for launching and inspecting desktop apps safely."
+    }
+  }
+}

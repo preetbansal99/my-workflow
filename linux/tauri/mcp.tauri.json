@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "tauri-mcp": {
+      "command": "npx",
+      "args": ["-y", "@hypothesi/tauri-mcp-server"],
+      "disabled": false,
+      "notes": "hypothesi/mcp-server-tauri — Live Tauri v2 WebView DOM inspection, screenshots, console logs, and IPC verification."
+    }
+  },
+  "cliTools": {
+    "tauri-agent-tools": {
+      "command": "npx tauri-agent-tools --help",
+      "notes": "cesarandreslopez/tauri-agent-tools CLI + Rust bridge for headless/Linux DOM & IPC automation; see AGENTS.tauri-agent-tools.md."
+    }
+  }
+}

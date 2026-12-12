@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "electron-driver": {
+      "command": "npx",
+      "args": ["-y", "electron-driver-mcp"],
+      "env": {
+        "ELECTRON_ENABLE_LOGGING": "1"
+      },
+      "disabled": false,
+      "notes": "mesomya/electron-driver — Connect to Electron main/renderer via CDP (--remote-debugging-port=9222) and --force-renderer-accessibility."
+    },
+    "playwright-mcp-electron": {
+      "command": "npx",
+      "args": ["-y", "playwright-mcp-electron"],
+      "disabled": true,
+      "notes": "robertn702/playwright-mcp-electron — Playwright-backed Electron desktop launch, DOM assertions, and screenshot verification."
+    }
+  }
+}

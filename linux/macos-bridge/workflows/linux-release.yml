@@ -1,0 +1,173 @@
+name: Linux Desktop Release (Multi-Arch Portable Matrix)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish_aur:
+        description: "Publish updated PKGBUILD to AUR (requires AUR_SSH_PRIVATE_KEY secret)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write # Required for Sigstore / Cosign keyless OIDC attestation
+
+env:
+  APP_ID: org.example.AppName
+  BINARY_NAME: app-name
+
+jobs:
+  # Always pin ubuntu-24.04 & ubuntu-24.04-arm (NEVER ubuntu-latest / ubuntu-26.04)
+  # to preserve glibc backward compatibility across supported Linux distributions.
+  build-packages:
+    name: Build Packages (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+            deb_arch: amd64
+            appimage_arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+            deb_arch: arm64
+            appimage_arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: "Prepare build artifacts (replace with stack build: cargo/meson/cmake/npm)"
+        run: |
+          mkdir -p dist AppDir/usr/bin
+          # Example placeholder: replace with your stack release build command
+          echo "Build ${{ env.BINARY_NAME }} for ${{ matrix.arch }}"
+          # cp target/release/${{ env.BINARY_NAME }} AppDir/usr/bin/
+
+      - name: Build .deb and .rpm via nfpm
+        if: ${{ hashFiles('nfpm.yaml') != '' }}
+        uses: goreleaser/nfpm-action@v2
+        with:
+          config: nfpm.yaml
+          packager: deb
+          target: dist/${{ env.BINARY_NAME }}_${{ github.ref_name }}_${{ matrix.deb_arch }}.deb
+
+      - name: Build .rpm via nfpm
+        if: ${{ hashFiles('nfpm.yaml') != '' }}
+        uses: goreleaser/nfpm-action@v2
+        with:
+          config: nfpm.yaml
+          packager: rpm
+          target: dist/${{ env.BINARY_NAME }}_${{ github.ref_name }}.${{ matrix.arch }}.rpm
+
+      - name: Build & verify portable AppImage (linuxdeploy + appimagetool)
+        if: ${{ hashFiles('AppDir/AppRun') != '' || hashFiles('AppDir/usr/share/applications/*.desktop') != '' }}
+        run: |
+          ARCH=${{ matrix.appimage_arch }}
+          curl -fsSL -o linuxdeploy.AppImage "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${ARCH}.AppImage"
+          curl -fsSL -o appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage"
+          chmod +x linuxdeploy.AppImage appimagetool.AppImage
+          ./linuxdeploy.AppImage --appimage-extract-and-run --appdir AppDir --output appimage || \
+            ./appimagetool.AppImage --appimage-extract-and-run AppDir "dist/${{ env.BINARY_NAME }}-${{ github.ref_name }}-${ARCH}.AppImage"
+
+      - name: Upload per-arch artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: warn
+
+  build-flatpak:
+    name: Build & Lint Flatpak (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Flatpak bundle
+        if: ${{ hashFiles(format('{0}.yml', env.APP_ID)) != '' || hashFiles(format('{0}.json', env.APP_ID)) != '' }}
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: ${{ env.BINARY_NAME }}-${{ matrix.arch }}.flatpak
+          manifest-path: ${{ env.APP_ID }}.yml
+          arch: ${{ matrix.arch }}
+
+      - name: Run flatpak-builder-lint
+        if: ${{ hashFiles(format('{0}.yml', env.APP_ID)) != '' || hashFiles(format('{0}.json', env.APP_ID)) != '' }}
+        run: |
+          flatpak install --user -y flathub org.flatpak.Builder || true
+          flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest ${{ env.APP_ID }}.yml
+
+      - name: Upload Flatpak bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: "*.flatpak"
+          if-no-files-found: warn
+
+  sign-and-release:
+    name: Checksums, GPG, Cosign Attestation & Release
+    needs: [build-packages, build-flatpak]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Generate SHA256SUMS.txt, optional GPG signature & Cosign bundle
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          cd release-assets
+          if [ -n "$(ls -A .)" ]; then
+            sha256sum * > SHA256SUMS.txt
+            if [ -n "$GPG_PRIVATE_KEY" ]; then
+              printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+              gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" --armor --detach-sign SHA256SUMS.txt
+            fi
+            cosign sign-blob --yes --bundle SHA256SUMS.txt.sigstore.json SHA256SUMS.txt
+          else
+            touch SHA256SUMS.txt
+          fi
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-github-release@v2
+        with:
+          files: release-assets/*
+
+  publish-aur:
+    name: Publish to AUR (Optional)
+    needs: sign-and-release
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_aur == true
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy PKGBUILD to AUR
+        uses: rursache/aur-deploy@v2
+        with:
+          package_name: ${{ env.BINARY_NAME }}
+          pkgbuild: ./packaging/aur/PKGBUILD
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_username: ${{ github.actor }}
+          commit_email: "${{ github.actor }}@users.noreply.github.com"

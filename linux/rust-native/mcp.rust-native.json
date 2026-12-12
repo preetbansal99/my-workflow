@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "slint-mcp": {
+      "url": "http://127.0.0.1:41935/mcp",
+      "transport": "streamable-http",
+      "disabled": true,
+      "notes": "Embedded slint/mcp HTTP server exposed by a running Slint app compiled with MCP support."
+    },
+    "mcp-rust-slint-server": {
+      "command": "mcp-rust-slint-server",
+      "args": [],
+      "disabled": true,
+      "notes": "RKTakami/mcp-rust-slint-server — Rust + Slint validation, syntax verification, and scaffold assistance."
+    }
+  }
+}

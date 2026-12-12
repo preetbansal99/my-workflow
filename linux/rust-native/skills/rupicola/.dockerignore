@@ -1,0 +1,8 @@
+**/target
+/dist
+/.git
+/.rupicola
+/evals/results
+/examples
+*.swp
+.DS_Store
