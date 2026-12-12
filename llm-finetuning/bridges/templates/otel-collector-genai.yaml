@@ -1,0 +1,47 @@
+# OpenTelemetry Collector Config — OTel GenAI Semantic Conventions -> Langfuse v3 & Arize Phoenix
+# Never ship unredacted PII in raw prompt/completion span attributes without scrubber processors.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+  batch:
+    timeout: 2s
+    send_batch_size: 512
+  attributes/redact_secrets:
+    actions:
+      - key: api_key
+        action: delete
+      - key: authorization
+        action: delete
+      - key: hf_token
+        action: delete
+
+exporters:
+  otlphttp/langfuse:
+    endpoint: ${LANGFUSE_BASE_URL}/api/public/otel
+    headers:
+      Authorization: "Basic ${LANGFUSE_OTEL_BASIC_AUTH}"
+  otlp/phoenix:
+    endpoint: ${PHOENIX_GRPC_ENDPOINT:-phoenix:4317}
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/redact_secrets, batch]
+      exporters: [otlphttp/langfuse, otlp/phoenix]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/phoenix]

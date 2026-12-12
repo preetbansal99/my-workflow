@@ -1,0 +1,33 @@
+# Apple Silicon MLX LoRA / QLoRA Config (2026)
+# Usage: mlx_lm.lora --config apple-mlx/templates/mlx-lora-config.yaml
+# Serve adapter locally via oMLX / vllm-mlx after fuse or dynamic adapter attach.
+
+model: mlx-community/Qwen3-8B-4bit
+train: true
+data: ./data/mlx_jsonl
+fine_tune_type: lora
+
+iters: 600
+batch_size: 2
+num_layers: 16
+learning_rate: 1.0e-4
+lr_schedule:
+  name: cosine_decay
+  warmup: 60
+  arguments: [1.0e-4, 600, 1.0e-6]
+
+lora_parameters:
+  rank: 16
+  scale: 2.0
+  dropout: 0.0
+
+max_seq_length: 4096
+grad_checkpoint: true
+mask_prompt: true
+
+steps_per_report: 10
+steps_per_eval: 100
+val_batches: 25
+save_every: 100
+adapter_path: ./outputs/mlx-adapters
+seed: 42

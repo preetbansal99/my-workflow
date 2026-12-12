@@ -1,0 +1,35 @@
+# SkyPilot Managed Spot Job for SFT / RLVR (preemption-safe S3/HF checkpointing)
+# Launch: sky jobs launch -n ft-spot-run cloud-gpu/templates/skypilot-spot-job.yaml -y
+
+name: llm-finetune-spot
+
+resources:
+  accelerators: H100:1
+  use_spot: true
+  disk_size: 250
+  disk_tier: high
+
+envs:
+  HF_TOKEN: ""
+  BASE_MODEL: Qwen/Qwen3-8B
+  RUN_NAME: ft-sft-v1
+  CHECKPOINT_URI: s3://your-finetune-checkpoints/ft-sft-v1
+
+file_mounts:
+  /workspace/data: ./data
+  /workspace/scripts: ./core/scripts
+
+setup: |
+  set -euo pipefail
+  pip install -U uv
+  uv pip install --system "torch>=2.5" "transformers>=4.51" "trl>=0.16" "peft>=0.15" "datasets" "hf" "liger-kernel" "unsloth"
+
+run: |
+  set -euo pipefail
+  python3 /workspace/scripts/validate_dataset.py --data /workspace/data/train.jsonl --model "$BASE_MODEL" --require-generation-tag
+  python3 /workspace/scripts/smoke_test_gate.py --model "$BASE_MODEL" --data /workspace/data/train.jsonl --steps 10
+  # Resume automatically if prior spot checkpoints exist in /workspace/outputs
+  python3 /workspace/train.py \
+    --model "$BASE_MODEL" \
+    --train-file /workspace/data/train.jsonl \
+    --output-dir /workspace/outputs/"$RUN_NAME"

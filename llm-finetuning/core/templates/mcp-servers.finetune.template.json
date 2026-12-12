@@ -1,0 +1,36 @@
+{
+  "mcpServers": {
+    "huggingface": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://huggingface.co/mcp"],
+      "env": {
+        "HF_TOKEN": "${HF_TOKEN}"
+      }
+    },
+    "wandb": {
+      "command": "uvx",
+      "args": ["--from", "wandb-mcp-server", "wandb_mcp_server"],
+      "env": {
+        "WANDB_API_KEY": "${WANDB_API_KEY}"
+      }
+    },
+    "runpod": {
+      "command": "npx",
+      "args": ["-y", "@runpod/runpod-mcp-ts@latest"],
+      "env": {
+        "RUNPOD_API_KEY": "${RUNPOD_API_KEY}"
+      }
+    },
+    "promptfoo": {
+      "command": "npx",
+      "args": ["-y", "promptfoo@latest", "mcp"]
+    },
+    "arize-phoenix": {
+      "command": "uvx",
+      "args": ["arize-phoenix-mcp"],
+      "env": {
+        "PHOENIX_BASE_URL": "${PHOENIX_BASE_URL:-http://localhost:6006}"
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+# Bifrost / LiteLLM Gateway Cascade Config (Fine-Tuned Student -> Frontier Teacher Fallback)
+# Uses OpenAI-compatible vLLM / SGLang / oMLX endpoints (never legacy TGI).
+
+model_list:
+  - model_name: domain-router
+    litellm_params:
+      model: openai/support-router
+      api_base: ${FINETUNE_VLLM_BASE_URL:-http://localhost:8000/v1}
+      api_key: ${FINETUNE_VLLM_API_KEY:-local-dev-key}
+      timeout: 12
+      max_retries: 1
+    model_info:
+      tier: primary-finetuned
+
+  - model_name: domain-router-fallback
+    litellm_params:
+      model: openai/${TEACHER_MODEL:-gpt-4.1-mini}
+      api_key: ${OPENAI_API_KEY}
+      timeout: 30
+      max_retries: 2
+    model_info:
+      tier: teacher-fallback
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 1
+  fallbacks:
+    - domain-router: ["domain-router-fallback"]
+  allowed_fails: 3
+  cooldown_time: 60
+
+litellm_settings:
+  callbacks: ["otel"]
+  drop_params: true
+  request_timeout: 30
+  # Enforce budget & tenant rate limits in gateway/backend layer
