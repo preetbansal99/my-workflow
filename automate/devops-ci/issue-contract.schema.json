@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://automate.local/schemas/issue-contract.schema.json",
+  "title": "DevOps Investigation Safe-Output Contract",
+  "description": "Strict structured handoff between a read-only CI investigation job and an isolated Safe Outputs write job.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_ref",
+    "summary",
+    "root_cause",
+    "severity",
+    "confidence",
+    "proposed_action",
+    "target_files",
+    "evidence",
+    "requires_human_approval"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "event_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Issue, PR number, or incident alert ID that triggered the wakeup."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "root_cause": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "proposed_action": {
+      "type": "string",
+      "enum": ["comment", "draft_pr", "escalate_human", "noop"],
+      "description": "Bounded Safe Output actions; auto-approve and auto-merge are forbidden."
+    },
+    "target_files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 25
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "requires_human_approval": {
+      "type": "boolean",
+      "const": true,
+      "description": "Must always be true to enforce human merge/action gate."
+    }
+  }
+}

@@ -1,0 +1,21 @@
+# Windmill CLI sync configuration template
+# Initialize workspace via: `wmill init` (creates AGENTS.md, CLAUDE.md, wmill.yaml)
+# Check before push: `wmill gitsync-settings status && wmill sync push`
+
+defaultTs: bun
+includes:
+  - f/**
+  - u/**
+excludes:
+  - "**/node_modules/**"
+  - "**/.git/**"
+  - "**/__pycache__/**"
+
+# Required in public/shared repos so $var: / $res: secrets are never pushed to Git
+skipVariables: true
+skipResources: true
+skipSecrets: true
+skipUsers: true
+skipTriggers: false
+includeSchedules: true
+includeSettings: false

@@ -1,0 +1,59 @@
+# Hermes Configuration Template
+# Validate token footprint after editing: `hermes prompt-size` (must be <10k fixed tokens)
+# Audit before enabling schedules: `hermes security audit`
+
+agent:
+  max_turns: 10
+  # Note: HERMES_CRON_TIMEOUT is inactivity-only, not a total wall-clock cap.
+  # Always keep agent.max_turns bounded to prevent runaway tool loops.
+
+toolsets:
+  # Default 31 tools burn ~30.6k tokens/turn. Keep only the minimum required toolsets enabled.
+  enabled:
+    - shell_readonly
+    - files_workspace
+  disabled:
+    - browser
+    - desktop_gui
+    - image_generation
+    - code_interpreter
+    - calendar
+    - email_send
+
+cron:
+  catch_up_missed: false
+  failure_deliver: local
+  silent_token: "[SILENT]"
+  jobs:
+    - id: workspace-precheck
+      schedule: "*/15 * * * *"
+      script: "/opt/data/hermes/scripts/precheck-template.py"
+      failure_deliver: local
+      catch_up_missed: false
+
+gateway:
+  host: "127.0.0.1"
+  port: 8642
+  multiplexer: true
+  # Map each user/channel to an isolated profile directory.
+  # NEVER point two routes at the same workspace or MEMORY.md.
+  profile_routes:
+    - route: "telegram:owner"
+      profile: "owner"
+      workspace: "/opt/data/hermes/profiles/owner"
+      memory_file: "/opt/data/hermes/profiles/owner/MEMORY.md"
+    - route: "slack:ops"
+      profile: "ops"
+      workspace: "/opt/data/hermes/profiles/ops"
+      memory_file: "/opt/data/hermes/profiles/ops/MEMORY.md"
+
+security:
+  egress:
+    provider: "iron-proxy"
+    proxy_url: "http://127.0.0.1:9119"
+    # Verify active egress rules with: `hermes egress`
+    # Emergency stop: `hermes pause`
+    allowed_domains:
+      - "api.openai.com"
+      - "api.anthropic.com"
+      - "openrouter.ai"

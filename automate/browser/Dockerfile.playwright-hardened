@@ -1,0 +1,33 @@
+# Hardened Playwright Docker image
+# Build:
+#   docker build -f Dockerfile.playwright-hardened -t playwright-hardened:latest .
+# Run (non-root pwuser, zombie reaping via --init, shared memory via --ipc=host, seccomp profile):
+#   docker run --rm --init --ipc=host --user pwuser \
+#     --security-opt no-new-privileges:true \
+#     --security-opt seccomp=./seccomp_profile.json \
+#     --cap-drop=ALL \
+#     -v "$(pwd)":/workspace:rw \
+#     playwright-hardened:latest
+#
+# NEVER pass --no-sandbox to Chromium; supply seccomp_profile.json or enable kernel user namespaces.
+
+FROM mcr.microsoft.com/playwright:v1.52.0-noble
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    NODE_ENV=production
+
+WORKDIR /workspace
+
+# Ensure non-root pwuser owns workspace and browser cache
+RUN mkdir -p /workspace /home/pwuser/.cache \
+    && chown -R pwuser:pwuser /workspace /home/pwuser /ms-playwright
+
+# Drop to unprivileged user (UID/GID from official Playwright image)
+USER pwuser
+
+# Verify Chromium binary exists without running --no-sandbox
+RUN npx playwright --version
+
+ENTRYPOINT ["node", "--experimental-strip-types"]
+CMD ["explore-to-script.ts", "--help"]

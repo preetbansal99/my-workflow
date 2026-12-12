@@ -1,0 +1,131 @@
+version: 1
+policy:
+  default_rule: "lowest_abstraction_deterministic_tier"
+  tier_order:
+    - "tier_0_cli_script"
+    - "tier_1_windmill"
+    - "tier_2_activepieces_kestra"
+    - "tier_3_n8n"
+    - "tier_4_hermes"
+    - "tier_5_browser"
+    - "tier_6_desktop_os"
+
+invariants:
+  dry_run_required: true
+  sdk_max_retries: 0
+  loop_repeat_limit: 3
+  approval_timeout_mode: "fail_closed"
+  webhook_ack_budget_ms: 200
+  http_timeout_required: true
+  container_digest_pinning_required: true
+  runtime_secret_wrapper:
+    required: true
+    allowed_wrappers:
+      - "op run"
+      - "doppler run"
+      - "sops exec-env"
+    plaintext_env_in_prod: false
+  external_liveness:
+    provider: "healthchecks.io"
+    required_for_unattended: true
+    endpoints:
+      start: "/start"
+      success: "/"
+      fail: "/fail"
+    green_but_empty_check_required: true
+
+tiers:
+  tier_0_cli_script:
+    rank: 0
+    label: "CLI / Script"
+    subkits:
+      - "devops-ci"
+      - "data-pipelines"
+    max_usd_per_run: 0.00
+    llm_allowed_at_runtime: false
+    use_when:
+      - "Single-host or CI task solvable with bash, Python, jq, curl, gh, or SQL"
+      - "Cron / launchd / systemd / GitHub Actions deterministic job"
+    reject_if:
+      - "Needs distributed DAG state, multi-tenant OAuth, or browser DOM"
+
+  tier_1_windmill:
+    rank: 1
+    label: "Windmill"
+    subkits:
+      - "windmill"
+      - "data-pipelines"
+    max_usd_per_run: 0.05
+    llm_allowed_at_runtime: false
+    use_when:
+      - "Typed Python/TypeScript/Bash scripts needing webhook endpoints, schedules, retries, or internal UIs"
+      - "Deterministic multi-step DAGs where code beats drag-and-drop nodes"
+
+  tier_2_activepieces_kestra:
+    rank: 2
+    label: "Activepieces / Kestra"
+    subkits:
+      - "activepieces"
+      - "kestra"
+    max_usd_per_run: 0.25
+    llm_allowed_at_runtime: false
+    use_when:
+      - "Activepieces: SaaS OAuth triggers/actions, MCP pieces, and lightweight team webhooks"
+      - "Kestra 2.1+: event-driven data pipelines, polyglot workers, and built-in Kestra MCP"
+    blocked_variants:
+      - "kestra-io/mcp-server-python"
+
+  tier_3_n8n:
+    rank: 3
+    label: "n8n (Docker v3.0+)"
+    subkits:
+      - "n8n"
+    max_usd_per_run: 0.50
+    llm_allowed_at_runtime: true
+    deployment: "docker_only"
+    internal_only_under_community_sul: true
+    use_when:
+      - "Internal multi-branch visual workflows with human-in-the-loop wait states or 400+ app connectors"
+    blocked_variants:
+      - "npm/npx n8n"
+      - "Community SUL exposed to external users via UI, API, MCP, or agent"
+      - "n8n v3.0 removed nodes (Function, Function Item, Item Lists, Cron, Interval, Start, HTML Extract, Read/Write Binary File, Read PDF, AI Transform, AI Agent v1)"
+
+  tier_4_hermes:
+    rank: 4
+    label: "Hermes"
+    subkits:
+      - "hermes"
+      - "personal-agents"
+    max_usd_per_run: 2.00
+    llm_allowed_at_runtime: true
+    use_when:
+      - "Ambiguous intent, natural-language chat gateway (Telegram/Slack/CLI), or dynamic tool selection"
+      - "Always bounded by circuit_breaker.py (USD cap + 3x loop killer) and fail_closed HITL"
+
+  tier_5_browser:
+    rank: 5
+    label: "Browser"
+    subkits:
+      - "browser"
+    max_usd_per_run: 1.50
+    llm_allowed_at_runtime: true
+    use_when:
+      - "Target system has no API, CLI, webhook, or MCP interface"
+      - "Playwright runs non-root with sandbox enabled; browser-use >= 1.0.12 only"
+    blocked_variants:
+      - "browser-use < 1.0.12"
+      - "Playwright Docker as root or with --no-sandbox"
+
+  tier_6_desktop_os:
+    rank: 6
+    label: "Desktop OS"
+    subkits:
+      - "desktop-os"
+    max_usd_per_run: 1.00
+    llm_allowed_at_runtime: true
+    use_when:
+      - "Last resort: legacy native GUI / macOS Accessibility / OS window automation with no web/API path"
+    blocked_variants:
+      - "bytedance/UI-TARS-desktop"
+      - "Hammerspoon v1"

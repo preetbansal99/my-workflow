@@ -1,0 +1,81 @@
+# CNCF HolmesGPT Helm values for strict read-only Root Cause Analysis (RCA).
+# Deploy only with read-only ClusterRole permissions and no exec/write verbs.
+
+replicaCount: 1
+
+image:
+  repository: us-central1-docker.pkg.dev/genuine-flight-317411/devel/holmes
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: holmesgpt-readonly
+
+# Strict read-only RBAC: get, list, watch only. Never grant create, update, patch, delete, or pods/exec.
+rbac:
+  create: true
+  rules:
+    - apiGroups: [""]
+      resources:
+        - pods
+        - pods/log
+        - events
+        - services
+        - endpoints
+        - nodes
+        - namespaces
+        - configmaps
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["apps"]
+      resources:
+        - deployments
+        - replicasets
+        - statefulsets
+        - daemonsets
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["batch"]
+      resources:
+        - jobs
+        - cronjobs
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["networking.k8s.io"]
+      resources:
+        - ingresses
+      verbs: ["get", "list", "watch"]
+
+# Disable mutating toolsets; enable only read-only observability integrations
+toolsets:
+  kubernetes/core:
+    enabled: true
+    config:
+      read_only: true
+  kubernetes/logs:
+    enabled: true
+  prometheus/metrics:
+    enabled: true
+  kubernetes/live-metrics:
+    enabled: true
+  bash:
+    enabled: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

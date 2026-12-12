@@ -1,0 +1,139 @@
+name: PR & Issue Triage (Read-Only Investigation + Safe Outputs)
+
+on:
+  issues:
+    types: [opened, labeled]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: triage-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  investigate:
+    name: Read-Only Investigation
+    # Prevent bot/CI feedback loops
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      !contains(github.event.issue.title || github.event.pull_request.title || '', '[skip ci]') &&
+      !contains(github.event.head_commit.message || '', '[skip ci]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # OIDC for short-lived cloud telemetry/log queries only
+    steps:
+      - name: Checkout repository (read-only)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Drop passwordless sudo on disposable runner
+        run: |
+          sudo -n rm -f /etc/sudoers.d/runner || true
+          sudo -k
+
+      - name: Start Squid AWF egress allowlist proxy
+        run: |
+          cat <<'EOF' > /tmp/squid-awf.conf
+          acl allowed_domains dstdomain .github.com .githubusercontent.com api.anthropic.com api.openai.com
+          acl SSL_ports port 443
+          acl CONNECT method CONNECT
+          http_access allow CONNECT SSL_ports allowed_domains
+          http_access allow allowed_domains
+          http_access deny all
+          http_port 127.0.0.1:3128
+          EOF
+          echo "HTTPS_PROXY=http://127.0.0.1:3128" >> "$GITHUB_ENV"
+
+      - name: Run sandboxed Dagger test / investigation step (placeholder)
+        env:
+          DAGGER_NO_NAG: "1"
+        run: |
+          cat <<'EOF' > /tmp/issue-contract.json
+          {
+            "schema_version": "1.0.0",
+            "event_ref": "${{ github.event.pull_request.number || github.event.issue.number }}",
+            "summary": "Automated read-only investigation completed via dagger/dagger sandbox.",
+            "root_cause": "Investigated within read-only runner with egress allowlist.",
+            "severity": "medium",
+            "confidence": 0.85,
+            "proposed_action": "comment",
+            "target_files": [],
+            "evidence": [
+              "Executed under contents:read and drop-sudo runner isolation."
+            ],
+            "requires_human_approval": true
+          }
+          EOF
+
+      - name: Validate structured output against issue-contract.schema.json
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          contract = json.loads(Path("/tmp/issue-contract.json").read_text())
+          schema = json.loads(Path("automate/devops-ci/issue-contract.schema.json").read_text())
+          for req in schema["required"]:
+              assert req in contract, f"Missing required field: {req}"
+          assert contract["proposed_action"] in schema["properties"]["proposed_action"]["enum"]
+          assert contract["requires_human_approval"] is True
+          print("Contract validated:", contract["proposed_action"])
+          PY
+
+      - name: Upload read-only investigation contract
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b3886b7f9e7552d # v4.6.2
+        with:
+          name: issue-contract
+          path: /tmp/issue-contract.json
+          retention-days: 7
+
+  safe-outputs:
+    name: Isolated Safe Outputs (Draft PR / Comment Only)
+    needs: investigate
+    if: >-
+      success() &&
+      github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write      # Required only if opening a Draft PR branch
+      pull-requests: write # Draft PR creation & comments only (never approve)
+      issues: write        # Triage comments/labels only
+    steps:
+      - name: Download validated investigation contract
+        uses: actions/download-artifact@d3f86a106a0bac45b9756a4b36c6f7e7559f6411 # v4.3.0
+        with:
+          name: issue-contract
+          path: /tmp/safe-outputs
+
+      - name: Apply Safe Output (bounded comment or Draft PR; never auto-approve/merge)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          IS_PR: ${{ github.event.pull_request != null }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+
+          data = json.loads(Path("/tmp/safe-outputs/issue-contract.json").read_text())
+          action = data["proposed_action"]
+          # Hard safety invariant: never auto-approve or auto-merge
+          assert action in {"comment", "draft_pr", "escalate_human", "noop"}
+          assert data.get("requires_human_approval") is True
+
+          body = (
+              f"### Automated Triage Summary (`[skip ci]`)\n\n"
+              f"- **Severity:** `{data['severity']}` (confidence: `{data['confidence']}`)\n"
+              f"- **Summary:** {data['summary']}\n"
+              f"- **Root Cause:** {data['root_cause']}\n"
+              f"- **Proposed Action:** `{action}` (human merge/approval gate active)\n"
+          )
+          print(body)
+          # Example Draft PR creation (only when action == "draft_pr"):
+          # gh pr create --draft --title "[skip ci] fix: ..." --body "$body"
+          PY

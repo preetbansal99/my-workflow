@@ -1,0 +1,34 @@
+services:
+  iron-proxy:
+    image: ${IRON_PROXY_IMAGE:-ghcr.io/hermes-agent/iron-proxy:latest}
+    container_name: hermes-iron-proxy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9119:9119"
+    volumes:
+      - /opt/data/hermes/egress:/etc/iron-proxy:ro
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+
+  hermes:
+    image: ${HERMES_IMAGE:-ghcr.io/nousresearch/hermes-agent:latest}
+    container_name: hermes-gateway
+    restart: unless-stopped
+    depends_on:
+      - iron-proxy
+    ports:
+      - "127.0.0.1:8642:8642"
+    environment:
+      HERMES_CONFIG: /opt/data/hermes/config.yaml
+      # HERMES_CRON_TIMEOUT is inactivity-only; always pair with agent.max_turns in config.yaml
+      HERMES_CRON_TIMEOUT: "120"
+      HTTP_PROXY: http://iron-proxy:9119
+      HTTPS_PROXY: http://iron-proxy:9119
+      NO_PROXY: localhost,127.0.0.1,iron-proxy
+    volumes:
+      - /opt/data/hermes:/opt/data/hermes
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g

@@ -1,0 +1,54 @@
+# Managed Postgres prerequisite (RDS/Cloud SQL/Neon/Supabase):
+# Pre-create role `windmill_admin` with `BYPASSRLS` before first boot:
+#   CREATE ROLE windmill_admin WITH LOGIN PASSWORD '...' BYPASSRLS;
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: windmill-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${WM_POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${WM_POSTGRES_PASSWORD:?Set WM_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${WM_POSTGRES_DB:-windmill}
+    volumes:
+      - windmill_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${WM_POSTGRES_USER:-postgres} -d ${WM_POSTGRES_DB:-windmill}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  windmill_server:
+    image: ghcr.io/windmill-labs/windmill:${WM_VERSION:-1.460.0}
+    container_name: windmill-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgres://${WM_POSTGRES_USER:-postgres}:${WM_POSTGRES_PASSWORD}@postgres:5432/${WM_POSTGRES_DB:-windmill}?sslmode=disable
+      MODE: server
+      BASE_URL: ${WM_BASE_URL:-http://127.0.0.1:8000}
+    mem_limit: 1g
+
+  windmill_worker:
+    image: ghcr.io/windmill-labs/windmill:${WM_VERSION:-1.460.0}
+    container_name: windmill-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${WM_POSTGRES_USER:-postgres}:${WM_POSTGRES_PASSWORD}@postgres:5432/${WM_POSTGRES_DB:-windmill}?sslmode=disable
+      MODE: worker
+      WORKER_GROUP: default
+    volumes:
+      - windmill_worker_logs:/tmp/windmill/logs
+    mem_limit: 2g
+
+volumes:
+  windmill_postgres_data:
+  windmill_worker_logs:

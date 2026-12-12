@@ -1,0 +1,39 @@
+id: sample-git-native-flow
+namespace: automation.core
+description: Git-native Kestra 2.1+ flow template with Process runner fallback and explicit error handling.
+
+inputs:
+  - id: target_env
+    type: STRING
+    defaults: staging
+  - id: dry_run
+    type: BOOLEAN
+    defaults: true
+
+variables:
+  service_name: "sample-job"
+
+tasks:
+  - id: precheck
+    type: io.kestra.plugin.scripts.shell.Commands
+    # Use Process runner when Docker-in-Docker (docker.sock) is unavailable;
+    # switch to io.kestra.plugin.kubernetes.runner.Kubernetes in K8s clusters.
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    retry:
+      type: exponential
+      interval: PT5S
+      maxInterval: PT1M
+      maxAttempt: 3
+    commands:
+      - echo "Running {{ vars.service_name }} in {{ inputs.target_env }} (dry_run={{ inputs.dry_run }})"
+
+  - id: emit_summary
+    type: io.kestra.plugin.core.log.Log
+    message: "Completed {{ flow.namespace }}.{{ flow.id }} execution {{ execution.id }}"
+
+errors:
+  - id: on_failure_log
+    type: io.kestra.plugin.core.log.Log
+    level: ERROR
+    message: "Flow {{ flow.id }} failed in execution {{ execution.id }}"

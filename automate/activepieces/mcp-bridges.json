@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "zapier": {
+      "type": "http",
+      "url": "${ZAPIER_MCP_SERVER_URL}",
+      "headers": {
+        "Authorization": "Bearer ${ZAPIER_MCP_TOKEN}"
+      }
+    },
+    "make": {
+      "type": "http",
+      "url": "${MAKE_MCP_SERVER_URL}",
+      "headers": {
+        "Authorization": "Token ${MAKE_API_TOKEN}"
+      },
+      "_notes": {
+        "timeoutSeconds": 25,
+        "pattern": "Async trigger + status polling required for scenarios taking >25s."
+      }
+    },
+    "pipedream-connect": {
+      "type": "http",
+      "url": "https://remote.mcp.pipedream.net",
+      "headers": {
+        "x-pd-project-id": "${PIPEDREAM_PROJECT_ID}",
+        "x-pd-environment": "${PIPEDREAM_ENVIRONMENT:-production}",
+        "x-pd-external-user-id": "${PIPEDREAM_EXTERNAL_USER_ID}",
+        "Authorization": "Bearer ${PIPEDREAM_CLIENT_OAUTH_TOKEN}"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "n8n-mcp-dev": {
+      "command": "npx",
+      "args": ["-y", "n8n-mcp"],
+      "env": {
+        "MCP_MODE": "stdio",
+        "LOG_LEVEL": "error",
+        "DISABLE_CONSOLE_OUTPUT": "true",
+        "N8N_API_URL": "${N8N_DEV_API_URL:-http://127.0.0.1:5678}",
+        "N8N_API_KEY": "${N8N_DEV_API_KEY}"
+      }
+    },
+    "n8n-mcp-prod": {
+      "command": "npx",
+      "args": ["-y", "n8n-mcp"],
+      "env": {
+        "MCP_MODE": "stdio",
+        "LOG_LEVEL": "error",
+        "DISABLE_CONSOLE_OUTPUT": "true",
+        "N8N_API_URL": "${N8N_PROD_API_URL}",
+        "N8N_API_KEY": "${N8N_PROD_API_KEY}"
+      }
+    }
+  }
+}

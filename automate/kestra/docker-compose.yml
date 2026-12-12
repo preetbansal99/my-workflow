@@ -1,0 +1,59 @@
+# Baseline: Java 21 runtime (included in Kestra 2.1+ image) + >= 4 GiB host RAM.
+# Kestra 2.1+ exposes built-in MCP directly from the server (do NOT use archived kestra-io/mcp-server-python).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kestra-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${KESTRA_POSTGRES_DB:-kestra}
+      POSTGRES_USER: ${KESTRA_POSTGRES_USER:-kestra}
+      POSTGRES_PASSWORD: ${KESTRA_POSTGRES_PASSWORD:?Set KESTRA_POSTGRES_PASSWORD}
+    volumes:
+      - kestra_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KESTRA_POSTGRES_USER:-kestra} -d ${KESTRA_POSTGRES_DB:-kestra}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kestra:
+    image: kestra/kestra:${KESTRA_VERSION:-v2.1.0}
+    container_name: kestra-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: server standalone
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    environment:
+      JAVA_OPTS: "-Xms1g -Xmx2560m"
+      KESTRA_CONFIGURATION: |
+        datasources:
+          postgres:
+            url: jdbc:postgresql://postgres:5432/${KESTRA_POSTGRES_DB:-kestra}
+            driverClassName: org.postgresql.Driver
+            username: ${KESTRA_POSTGRES_USER:-kestra}
+            password: ${KESTRA_POSTGRES_PASSWORD}
+        kestra:
+          repository:
+            type: postgres
+          queue:
+            type: postgres
+          storage:
+            type: local
+            local:
+              basePath: /app/storage
+          ai:
+            mcp:
+              enabled: true
+    volumes:
+      - kestra_storage:/app/storage
+    mem_limit: 3584m
+
+volumes:
+  kestra_postgres_data:
+  kestra_storage:
