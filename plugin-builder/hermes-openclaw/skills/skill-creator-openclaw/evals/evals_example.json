@@ -1,0 +1,142 @@
+[
+  {
+    "id": 1,
+    "prompt": "create a simple skill that says hello",
+    "expected_output": "The agent should understand this is about creating a skill, not creating one directly.",
+    "should_trigger": false,
+    "files": []
+  },
+  {
+    "id": 2,
+    "prompt": "I need to create a skill that tests file existence",
+    "expected_output": "Should trigger skill-creator if available",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 3,
+    "prompt": "help me design a skill for managing GitHub repositories",
+    "expected_output": "Should trigger skill-creator and guide through the skill design process",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 4,
+    "prompt": "write a python function to read a file and return its contents",
+    "expected_output": "Should NOT trigger skill-creator - this is a general coding task the model can handle",
+    "should_trigger": false,
+    "files": []
+  },
+  {
+    "id": 5,
+    "prompt": "optimize this skill description for better triggering",
+    "expected_output": "Should trigger skill-creator and guide through description optimization",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 6,
+    "prompt": "I want to create a new skill from scratch for processing images",
+    "expected_output": "Should trigger skill-creator and help create an image processing skill",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 7,
+    "prompt": "test my existing skill named my-skill",
+    "expected_output": "If my-skill exists, this should trigger skill-creator and help test it",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 8,
+    "prompt": "how do I evaluate skill performance?",
+    "expected_output": "Should trigger skill-creator and explain testing methods",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 9,
+    "prompt": "convert my skill to work with the current environment",
+    "expected_output": "Should trigger skill-creator and guide the adaptation process",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 10,
+    "prompt": "show me how to package a skill",
+    "expected_output": "Should trigger skill-creator and explain packaging",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 11,
+    "prompt": "I want to understand the skill testing workflow",
+    "expected_output": "Should trigger skill-creator and explain the complete testing process",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 12,
+    "prompt": "check if my skill description is optimal",
+    "expected_output": "Should trigger skill-creator and analyze description quality",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 13,
+    "prompt": "what's the best way to test a skill?",
+    "expected_output": "Should trigger skill-creator and provide testing recommendations",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 14,
+    "prompt": "help me debug why my skill isn't triggering",
+    "expected_output": "Should trigger skill-creator and help diagnose trigger issues",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 15,
+    "prompt": "create a benchmark for my skill evaluation",
+    "expected_output": "Should trigger skill-creator and help design a benchmark",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 16,
+    "prompt": "explain the skill loading precedence",
+    "expected_output": "Should trigger skill-creator and explain the loading hierarchy",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 17,
+    "prompt": "how do I use eval-viewer?",
+    "expected_output": "Should trigger skill-creator and explain eval-viewer usage",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 18,
+    "prompt": "what's the difference between workspace skills and agent skills?",
+    "expected_output": "Should trigger skill-creator and explain the difference",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 19,
+    "prompt": "can I use description optimization?",
+    "expected_output": "Should trigger skill-creator and explain the limitation",
+    "should_trigger": true,
+    "files": []
+  },
+  {
+    "id": 20,
+    "prompt": "how do I track skill usage over time?",
+    "expected_output": "Should trigger skill-creator and explain tracking methods",
+    "should_trigger": true,
+    "files": []
+  }
+]

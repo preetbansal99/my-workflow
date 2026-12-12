@@ -1,0 +1,6 @@
+mcpServers:
+  example-universal-plugin:
+    type: streamable-http
+    url: "http://127.0.0.1:3333/mcp"
+    env:
+      EXAMPLE_API_KEY: "${EXAMPLE_API_KEY}"

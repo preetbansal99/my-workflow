@@ -1,0 +1,25 @@
+{
+  "id": "example-universal-plugin",
+  "name": "Example Universal Plugin",
+  "version": "1.0.0",
+  "description": "Portable AI agent plugin providing shared skills and a dual-transport MCP v2 server.",
+  "skills": [
+    "skills/example-universal-plugin"
+  ],
+  "mcpBridge": {
+    "provider": "mcporter",
+    "serverName": "example-universal-plugin",
+    "command": "node",
+    "args": ["dist/server.js", "--stdio"]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "EXAMPLE_API_KEY": {
+        "type": "string",
+        "description": "API key used by the MCP server to authenticate upstream requests."
+      }
+    }
+  }
+}

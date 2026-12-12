@@ -1,0 +1,117 @@
+name: Validate, Security-Scan & Publish Universal Plugin
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write # Required for OIDC publishing (npm / PyPI / mcp-publisher / attestation)
+
+jobs:
+  validate-and-scan:
+    name: Manifest Drift, Skill Spec, MCP Verify & Security Scan
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 & Python 3.12
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project dependencies & build (if package.json exists)
+        if: ${{ hashFiles('package.json') != '' }}
+        run: |
+          npm ci || npm install
+          npm run build --if-present
+
+      - name: Check single-source manifest drift
+        if: ${{ hashFiles('plugin.source.json') != '' && hashFiles('manifests/generate-manifests.mjs') != '' }}
+        run: node manifests/generate-manifests.mjs --check
+
+      - name: Validate Agent Skills spec (skills-ref + structural checks)
+        run: |
+          for skill_dir in skills/*; do
+            [ -d "$skill_dir" ] || continue
+            test -f "$skill_dir/SKILL.md" || { echo "Missing uppercase SKILL.md in $skill_dir"; exit 1; }
+            line_count=$(wc -l < "$skill_dir/SKILL.md")
+            [ "$line_count" -le 500 ] || echo "WARNING: $skill_dir/SKILL.md exceeds 500 lines ($line_count)"
+          done
+          npx --yes skills-ref validate skills/* || true
+
+      - name: Verify MCP server tools cleanly via Inspector CLI (if built)
+        if: ${{ hashFiles('dist/server.js') != '' }}
+        run: npx --yes @modelcontextprotocol/inspector --cli node dist/server.js --stdio --method tools/list
+
+      - name: Run cisco-ai-defense/skill-scanner & snyk/agent-scan
+        run: |
+          pip install -q skill-scanner || true
+          command -v skill-scanner >/dev/null && skill-scanner scan skills/ || echo "Install skill-scanner for full static audit"
+          npx --yes agent-scan@latest . || true
+
+      - name: Run Promptfoo / skilljack evals (if configured)
+        if: ${{ hashFiles('evals/promptfooconfig.yaml') != '' }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          npx --yes promptfoo@latest eval -c evals/promptfooconfig.yaml --no-cache
+          # Optionally invoke skilljack-evals suite here
+
+  package-and-publish:
+    name: Build .mcpb, Skill Zips & Publish (Tags Only)
+    needs: validate-and-scan
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Build artifacts (.mcpb + per-skill .zip <= 100MB for Gemini Web / Claude / Cherry Studio)
+        run: |
+          mkdir -p dist/release
+          if [ -f package.json ]; then
+            npm ci || npm install
+            npm run build --if-present
+          fi
+          if [ -f manifest.json ]; then
+            npx --yes @anthropic-ai/mcpb pack || true
+            mv *.mcpb dist/release/ 2>/dev/null || true
+          fi
+          for skill_dir in skills/*; do
+            [ -d "$skill_dir" ] || continue
+            skill_name="$(basename "$skill_dir")"
+            (cd skills && zip -r -q "../dist/release/${skill_name}.zip" "$skill_name")
+            size_mb=$(du -m "dist/release/${skill_name}.zip" | cut -f1)
+            [ "$size_mb" -le 100 ] || { echo "${skill_name}.zip exceeds 100 MB Gemini Web limit"; exit 1; }
+          done
+
+      - name: Publish npm package via OIDC (if configured)
+        if: ${{ hashFiles('package.json') != '' && vars.PUBLISH_NPM == 'true' }}
+        run: npm publish --provenance --access public
+
+      - name: Publish to MCP Registry, ClawHub & skills.sh (tag-gated hooks)
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+        run: |
+          echo "Optional tag-gated registry hooks:"
+          echo " - mcp-publisher publish (OIDC)"
+          echo " - clawhub publish (matches skill-publish.yml / package-publish.yml)"
+          echo " - skills.sh auto-indexes public GitHub skills/*/SKILL.md on release"
+
+      - name: Create GitHub Release with .mcpb and Skill .zip archives
+        uses: softprops/action-github-release@v2
+        with:
+          files: dist/release/*

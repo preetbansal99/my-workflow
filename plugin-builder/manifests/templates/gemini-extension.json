@@ -1,0 +1,23 @@
+{
+  "name": "example-universal-plugin",
+  "version": "1.0.0",
+  "description": "Portable AI agent plugin providing shared skills and a dual-transport MCP v2 server.",
+  "contextFileName": "AGENTS.md",
+  "mcpServers": {
+    "example-universal-plugin": {
+      "command": "node",
+      "args": ["dist/server.js", "--stdio"],
+      "env": {
+        "EXAMPLE_API_KEY": "${EXAMPLE_API_KEY}"
+      }
+    }
+  },
+  "settings": [
+    {
+      "name": "EXAMPLE_API_KEY",
+      "description": "API key used by the MCP server to authenticate upstream requests.",
+      "envVar": "EXAMPLE_API_KEY",
+      "sensitive": true
+    }
+  ]
+}

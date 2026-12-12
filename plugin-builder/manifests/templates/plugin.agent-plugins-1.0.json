@@ -1,0 +1,9 @@
+{
+  "name": "example-universal-plugin",
+  "version": "1.0.0",
+  "description": "Portable AI agent plugin providing shared skills and a dual-transport MCP v2 server.",
+  "skills": [
+    "skills/example-universal-plugin"
+  ],
+  "mcp": "./mcp.json"
+}

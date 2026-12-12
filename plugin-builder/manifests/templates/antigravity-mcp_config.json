@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "example-universal-plugin": {
+      "command": "node",
+      "args": ["dist/server.js", "--stdio"],
+      "env": {
+        "EXAMPLE_API_KEY": "${EXAMPLE_API_KEY}"
+      }
+    },
+    "example-universal-plugin-remote": {
+      "serverUrl": "http://127.0.0.1:3333/mcp",
+      "disabled": true
+    }
+  }
+}

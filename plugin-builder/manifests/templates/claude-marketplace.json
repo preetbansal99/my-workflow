@@ -1,0 +1,16 @@
+{
+  "name": "example-universal-plugin-marketplace",
+  "owner": {
+    "name": "Your Org or Name",
+    "email": "maintainers@example.com",
+    "url": "https://example.com"
+  },
+  "plugins": [
+    {
+      "name": "example-universal-plugin",
+      "source": "./",
+      "description": "Portable AI agent plugin providing shared skills and a dual-transport MCP v2 server.",
+      "version": "1.0.0"
+    }
+  ]
+}

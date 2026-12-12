@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "example-universal-plugin": {
+      "command": "node",
+      "args": ["dist/server.js", "--stdio"],
+      "env": {
+        "EXAMPLE_API_KEY": "${EXAMPLE_API_KEY}"
+      }
+    }
+  }
+}
