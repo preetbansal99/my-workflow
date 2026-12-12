@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "tauri-mcp-server": {
+      "command": "npx",
+      "args": ["-y", "@hypothesi/tauri-mcp-server"],
+      "notes": "hypothesi/mcp-server-tauri — live Tauri v2 WebView DOM, IPC, and window inspection"
+    },
+    "tauri-pilot": {
+      "command": "npx",
+      "args": ["-y", "tauri-pilot"],
+      "notes": "mpiton/tauri-pilot — automated Tauri v2 desktop app driving & UI verification"
+    }
+  }
+}

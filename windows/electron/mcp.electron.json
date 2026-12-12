@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "electron-driver": {
+      "command": "npx",
+      "args": ["-y", "electron-driver"],
+      "notes": "mesomya/electron-driver — Electron main/renderer inspection & automated driving"
+    },
+    "playwright-mcp-electron": {
+      "command": "npx",
+      "args": ["-y", "playwright-mcp-electron"],
+      "notes": "robertn702/playwright-mcp-electron — Playwright-backed Electron desktop E2E verification"
+    }
+  }
+}

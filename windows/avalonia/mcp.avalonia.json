@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "xaml-mcp": {
+      "command": "dotnet",
+      "args": ["tool", "run", "XamlMcp"],
+      "notes": "trrahul/XamlMcp — XAML visual tree inspection"
+    },
+    "wpf-visual-tree-mcp": {
+      "command": "dotnet",
+      "args": ["tool", "run", "WPFVisualTreeMcp"],
+      "notes": "faze79/WPFVisualTreeMcp — live WPF visual tree inspection for WPF or WPF-to-Avalonia migrations"
+    },
+    "avalonia-ui-mcp": {
+      "command": "dotnet",
+      "args": ["tool", "run", "DilettoLabs.AvaloniaUI.MCP"],
+      "notes": "DilettoLabs.AvaloniaUI.MCP — live Avalonia visual tree, styles, and UI inspection"
+    }
+  }
+}

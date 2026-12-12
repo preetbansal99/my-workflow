@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "windows-mcp": {
+      "command": "uvx",
+      "args": ["windows-mcp"],
+      "notes": "CursorTouch/Windows-MCP — native Windows desktop UI Automation, window control, and screenshot inspection"
+    },
+    "mcp-windows": {
+      "command": "dotnet",
+      "args": ["tool", "run", "mcp-windows"],
+      "notes": "sbroenne/mcp-windows — Windows OS & application automation MCP (paired with core/skills/windows-automation)"
+    },
+    "terminator": {
+      "command": "npx",
+      "args": ["-y", "@mediar-ai/terminator-mcp"],
+      "notes": "mediar-ai/terminator — high-speed Windows UIA tree inspection & deterministic GUI automation"
+    }
+  }
+}

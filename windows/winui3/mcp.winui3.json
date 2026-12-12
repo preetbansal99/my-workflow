@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "xaml-mcp": {
+      "command": "dotnet",
+      "args": ["tool", "run", "XamlMcp"],
+      "notes": "trrahul/XamlMcp — live WinUI 3 / XAML visual tree & binding inspection"
+    },
+    "flaui-mcp": {
+      "command": "dotnet",
+      "args": ["tool", "run", "FlaUI-MCP"],
+      "notes": "shanselman/FlaUI-MCP — Windows UIA3 accessibility & interactive GUI verification"
+    }
+  }
+}
