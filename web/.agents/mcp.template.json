@@ -1,0 +1,47 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"],
+      "disabled": false,
+      "notes": "ChromeDevTools/chrome-devtools-mcp — Live DOM inspection, console/network errors, Core Web Vitals traces, and viewport screenshots."
+    },
+    "agent-browser": {
+      "command": "npx",
+      "args": ["-y", "@vercel-labs/agent-browser-mcp"],
+      "disabled": true,
+      "notes": "vercel-labs/agent-browser — Fast headless browser automation & desktop/mobile screenshot flows."
+    },
+    "a11y-mcp": {
+      "command": "npx",
+      "args": ["-y", "a11y-mcp"],
+      "disabled": true,
+      "notes": "priyankark/a11y-mcp — Automated WCAG 2.2 AA / axe-core accessibility tree & contrast verification."
+    },
+    "motion": {
+      "url": "https://mcp.motion.dev",
+      "transport": "streamable-http",
+      "disabled": true,
+      "notes": "Official Motion (Framer Motion / Motion One) documentation & spring physics reference MCP."
+    },
+    "postgres-mcp": {
+      "command": "npx",
+      "args": ["-y", "postgres-mcp", "--access-mode=restricted"],
+      "env": {
+        "DATABASE_URI": "${POSTGRES_READONLY_URL}"
+      },
+      "disabled": true,
+      "notes": "crystaldba/postgres-mcp — Restricted read-only Postgres schema, RLS & EXPLAIN query advisor."
+    },
+    "sentry": {
+      "command": "npx",
+      "args": ["-y", "@sentry/mcp-server@latest"],
+      "env": {
+        "SENTRY_ACCESS_TOKEN": "${SENTRY_AUTH_TOKEN}",
+        "SENTRY_HOST": "${SENTRY_HOST:-sentry.io}"
+      },
+      "disabled": true,
+      "notes": "Sentry MCP — Runtime error triage, Web Vitals regressions, and release issue tracking."
+    }
+  }
+}

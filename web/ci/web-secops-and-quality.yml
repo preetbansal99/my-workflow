@@ -1,0 +1,109 @@
+name: Web SecOps, Visual A11y, Lighthouse & DAST Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  workflow-and-secrets-hygiene:
+    name: CI Workflow Audit (zizmor) & Secrets Scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Audit GitHub Actions workflows with zizmor
+        uses: woodruffw/zizmor-action@v1
+
+      - name: Scan repository secrets
+        uses: hmcts/secrets-scanner@v1
+
+  sast-and-supply-chain:
+    name: Semgrep SAST, OSV-Scanner, Socket & Squawk SQL Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Google OSV-Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@v1.9.2
+        with:
+          scan-args: |-
+            -r
+            .
+
+      - name: Run Socket.dev Supply-Chain Security Check
+        uses: SocketDev/action@v1
+        continue-on-error: false
+
+      - name: Run Semgrep SAST
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: >-
+            p/owasp-top-ten
+            p/javascript
+            p/typescript
+            p/nextjs
+
+      - name: Lint PostgreSQL migrations with Squawk
+        if: ${{ hashFiles('db/migrations/**/*.sql', 'drizzle/**/*.sql', 'supabase/migrations/**/*.sql') != '' }}
+        uses: sbdchd/squawk-action@v1
+
+  visual-a11y-lighthouse-dast:
+    name: Playwright + axe-core, Lighthouse CI & OWASP ZAP Baseline
+    runs-on: ubuntu-24.04
+    env:
+      PREVIEW_URL: ${{ vars.PREVIEW_URL || 'http://127.0.0.1:3000' }}
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies & build app
+        if: ${{ hashFiles('package.json') != '' }}
+        run: |
+          npm ci
+          npm run build --if-present
+
+      - name: Run Playwright visual (1440px / 390px) & axe-core WCAG 2.2 AA suite
+        if: ${{ hashFiles('playwright.config.*') != '' }}
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+          # Optional anti-slop heuristic audit:
+          npx --yes impeccable detect || true
+
+      - name: Run Lighthouse CI
+        if: ${{ hashFiles('lighthouserc.*') != '' || vars.PREVIEW_URL != '' }}
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: ${{ env.PREVIEW_URL }}
+          uploadArtifacts: true
+
+      - name: Run OWASP ZAP Baseline DAST against Preview URL
+        if: ${{ vars.PREVIEW_URL != '' }}
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ env.PREVIEW_URL }}
+          fail_action: true
