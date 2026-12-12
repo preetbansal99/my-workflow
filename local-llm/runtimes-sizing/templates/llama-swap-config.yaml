@@ -1,0 +1,37 @@
+# llama-swap configuration for zero-contention single-GPU / Apple Silicon model swapping
+# Bind loopback only when launching llama-swap (--listen 127.0.0.1:8080)
+
+healthCheckTimeout: 120
+startPort: 10001
+ttl: 300
+
+models:
+  "qwen3-coder-30b":
+    cmd: >
+      llama-server
+      --model ./models/Qwen3-Coder-30B-A3B-Q4_K_M.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      --jinja
+      -fa on
+      -np 1
+      -ctk q8_0
+      -ctv q8_0
+      --cache-ram 2048
+      -c 65536
+    aliases:
+      - "coding-default"
+
+  "gemma4-vlm":
+    cmd: >
+      llama-server
+      --model ./models/gemma-4-12b-Q4_K_M.gguf
+      --mmproj ./models/gemma-4-12b-mmproj-bf16.gguf
+      --port ${PORT}
+      --host 127.0.0.1
+      --jinja
+      -fa on
+      -np 1
+      -ctk q8_0
+      -ctv q8_0
+      -c 16384

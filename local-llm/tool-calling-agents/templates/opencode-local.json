@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "local-llama-server": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local Llama/MLX Sidecar",
+      "options": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "local-dev"
+      },
+      "models": {
+        "coding-default": {
+          "name": "Local Coding Model (32K+ Ctx)",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "model": "local-llama-server/coding-default"
+}
