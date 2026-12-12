@@ -1,0 +1,94 @@
+{
+  "version": "1.0.0",
+  "purpose": "Reference budget, prompt-caching, and circuit-breaker configuration for Cloudflare AI Gateway + OpenRouter",
+  "unit_economics_target": {
+    "text_only_500_convos_usd_per_month": "13-23",
+    "text_only_2000_convos_usd_per_month": "41-78",
+    "voice_addon_10pct_warning_usd_per_month": "+72 to +112",
+    "cached_cost_per_1k_convos_usd": 6.79,
+    "uncached_baseline_per_1k_convos_usd": 72.0
+  },
+  "cloudflare_ai_gateway": {
+    "provider": "cloudflare_ai_gateway",
+    "endpoint_template": "https://gateway.ai.cloudflare.com/v1/{CF_ACCOUNT_ID}/{CF_GATEWAY_ID}/openrouter",
+    "caching": {
+      "enabled": true,
+      "default_ttl_seconds": 300,
+      "skip_cache_on_tool_mutation": true,
+      "prompt_cache_target_hit_rate": 0.8,
+      "static_system_prefix_required": true,
+      "prefix_rules": [
+        "Keep system prompt prefix 100% identical across tenants/turns.",
+        "NEVER place current timestamp, user name, or session_id at top of system prompt.",
+        "Inject dynamic date, live tool outputs, and user metadata only in trailing message context."
+      ]
+    },
+    "rate_limiting": {
+      "requests_per_minute": 60,
+      "strategy": "sliding_window",
+      "action_on_exceed": "return_429_and_pause_non_urgent_retries"
+    },
+    "request_timeouts_ms": {
+      "fast_tier": 12000,
+      "frontier_tier": 25000
+    },
+    "retries": {
+      "max_retries": 2,
+      "retry_on_status": [429, 502, 503, 504],
+      "never_retry_on_status": [400, 401, 402, 403]
+    }
+  },
+  "openrouter": {
+    "provisioning_key_strategy": "one_dedicated_api_key_per_tenant",
+    "key_config": {
+      "limit": 2.0,
+      "limit_reset": "daily",
+      "include_byok_in_limit": true
+    },
+    "routing_split": {
+      "fast_tier_share": 0.85,
+      "fast_tier_models": [
+        "openai/gpt-4o-mini",
+        "google/gemini-2.5-flash"
+      ],
+      "frontier_tier_share": 0.15,
+      "frontier_tier_models": [
+        "anthropic/claude-sonnet-4",
+        "openai/gpt-4o"
+      ],
+      "escalation_triggers": [
+        "multi_constraint_scheduling_conflict",
+        "ambiguous_policy_dispute_before_tier3_escalation"
+      ]
+    },
+    "runtime_caps": {
+      "maxSteps": 5,
+      "max_tokens": 500,
+      "per_run_max_usd": 0.15,
+      "daily_max_usd": 2.0
+    },
+    "fallback_handling": {
+      "402": {
+        "meaning": "OpenRouter daily key spend cap reached or credits exhausted (Payment Required).",
+        "action": [
+          "Do NOT retry LLM call.",
+          "Trip tenant circuit breaker in Redis (circuit:llm_budget:<tenant_id>) until next UTC daily reset.",
+          "Send static graceful fallback to customer: 'Thanks for reaching out! A team member will follow up with you shortly.'",
+          "Notify business owner / agency alert channel once per day."
+        ]
+      },
+      "403": {
+        "meaning": "OpenRouter key disabled, revoked, or key limit exceeded/forbidden.",
+        "action": [
+          "Do NOT retry with unthrottled fallback key (prevents silent spend bleed).",
+          "Pause automated replies for affected tenant and emit high-priority alert to ops + owner.",
+          "Preserve inbound message in queue/Chatwoot as open for human response."
+        ]
+      }
+    }
+  },
+  "self_hosted_alternative": {
+    "gateway": "maxim_bifrost",
+    "use_when": "15+ agency multi-tenant clients requiring centralized virtual keys, semantic caching, and zero external SaaS markup."
+  }
+}

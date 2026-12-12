@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "policy_name": "smb-4tier-autonomy-policy",
+  "enforcement": {
+    "mode": "code_enforced",
+    "prompt_only_enforcement_allowed": false,
+    "precedent_note": "Liability protection enforced in runtime tool router (Moffatt v. Air Canada & role-tag bypass defense).",
+    "pii_redaction": {
+      "enabled": true,
+      "engine": "presidio",
+      "redact_before_external_logging": true
+    },
+    "runtime_limits": {
+      "max_steps": 5,
+      "max_tokens_per_turn": 500,
+      "per_run_max_usd": 0.15,
+      "daily_max_usd": 2.0,
+      "loop_detection_key": ["tool_name", "target_entity_id"],
+      "max_identical_tool_calls_per_run": 2
+    },
+    "kill_switches": {
+      "global_flag": "agent_enabled",
+      "per_thread_label": "needs-human"
+    }
+  },
+  "tiers": {
+    "tier1_autonomous_read": {
+      "execution_mode": "autonomous",
+      "credential_scope": "tenant_read_only",
+      "requires_human_approval": false,
+      "registered_in_agent_registry": true,
+      "validation": {
+        "tenant_id_required": true,
+        "schema_validation_ms_budget": 1
+      },
+      "allowed_tools": [
+        {
+          "name": "get_business_hours",
+          "description": "Read live operating hours and holiday closures from source of truth."
+        },
+        {
+          "name": "get_live_pricing_catalog",
+          "description": "Read current service prices, durations, and stock from live SQL/Sheet/API."
+        },
+        {
+          "name": "check_booking_availability",
+          "description": "Read open calendar slots for a specific service and date range."
+        },
+        {
+          "name": "search_knowledge_base",
+          "description": "Read active, tenant-scoped policy/FAQ chunks with citations."
+        },
+        {
+          "name": "lookup_customer_by_contact",
+          "description": "Read existing customer record using normalized E.164 phone or lowercase email."
+        }
+      ]
+    },
+    "tier2_autonomous_low_risk_write": {
+      "execution_mode": "autonomous_with_validation",
+      "credential_scope": "tenant_scoped_write",
+      "requires_human_approval": false,
+      "registered_in_agent_registry": true,
+      "validation": {
+        "schema_validator": "zod_or_pydantic",
+        "schema_validation_ms_budget": 1,
+        "normalize_phone_e164": true,
+        "normalize_email_lowercase": true,
+        "require_idempotency_key": true,
+        "require_mutex_lock_for_slots": true
+      },
+      "allowed_tools": [
+        {
+          "name": "upsert_crm_lead",
+          "description": "Create or update lead via E.164 phone/email cascade lookup to prevent duplicates.",
+          "requires_idempotency_key": true
+        },
+        {
+          "name": "append_crm_note",
+          "description": "Append structured interaction summary to an existing lead/thread.",
+          "requires_idempotency_key": true
+        },
+        {
+          "name": "create_tentative_booking",
+          "description": "Hold a tentative slot under Postgres/Redis mutex lock; never waives fees.",
+          "requires_idempotency_key": true,
+          "requires_mutex_lock": true
+        },
+        {
+          "name": "create_draft_quote",
+          "description": "Generate an itemized draft quote strictly from live catalog prices (0% discretionary discount).",
+          "requires_idempotency_key": true
+        },
+        {
+          "name": "create_hosted_payment_link",
+          "description": "Generate Stripe (stripe/ai) or Razorpay checkout link for live catalog amount; return short_url verbatim.",
+          "requires_idempotency_key": true
+        }
+      ]
+    },
+    "tier3_approval_gated_write": {
+      "execution_mode": "human_in_the_loop",
+      "approval_mechanism": "withHuman_or_langgraph_interrupt",
+      "requires_human_approval": true,
+      "registered_in_agent_registry": true,
+      "timeout_action": "hold_and_notify_escalation_contact",
+      "approval_ttl_seconds": 86400,
+      "gated_tools": [
+        {
+          "name": "issue_refund",
+          "description": "Request full or partial refund for a settled payment."
+        },
+        {
+          "name": "apply_custom_discount_or_waiver",
+          "description": "Request a discretionary discount or cancellation fee waiver."
+        },
+        {
+          "name": "cancel_paid_booking",
+          "description": "Cancel a paid/deposit-backed booking outside free cancellation window."
+        },
+        {
+          "name": "send_bulk_outbound_campaign",
+          "description": "Send template/broadcast message to >1 recipient."
+        },
+        {
+          "name": "escalate_angry_or_vip_thread",
+          "description": "Pause AI via Chatwoot needs-human label and alert owner immediately."
+        }
+      ]
+    },
+    "tier4_hard_blocked": {
+      "execution_mode": "forbidden",
+      "requires_human_approval": false,
+      "registered_in_agent_registry": false,
+      "enforcement_rule": "MUST NOT be registered in LLM tool definitions or MCP server exposures.",
+      "blocked_capabilities": [
+        "edit_catalog_pricing_or_hours",
+        "export_customer_database",
+        "delete_customer_or_booking_records",
+        "modify_iam_roles_or_api_keys",
+        "execute_raw_sql_or_shell",
+        "modify_system_prompt_or_autonomy_policy"
+      ]
+    }
+  }
+}

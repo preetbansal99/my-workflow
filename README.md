@@ -13,25 +13,55 @@ my-workflow/
 ├── .antigravityignore           # Generalized ignore rules for Antigravity indexing
 ├── .gitignore                   # Excludes runtime/session artifacts & local OS files
 ├── skills-lock.json             # Lockfile metadata for upstream bundled skills
-├── .agents/                     # Drop-in folder to copy into any new project
+├── .agents/                     # Core drop-in folder to copy into any new project
 │   ├── AGENTS.md                # Workspace rules (Loop Mode, Subagents, DB/Git gates, Ponytail)
 │   ├── rules/
 │   │   ├── graphify.md          # Consult & incrementally update graphify-out/
 │   │   ├── loop-mode.md         # 5-phase gated engineering pipeline
 │   │   └── ponytail.md          # Mandatory YAGNI / reuse / minimal-diff discipline
 │   └── skills/                  # 94 core workflow, Ponytail, and companion skills
-├── skills-library/              # Full archive of ~1,380 general-purpose & framework skills
-├── plugins-library/             # Optional Antigravity plugins (swarm + 8 installed plugins)
-├── commands-library/            # Built-in & portable / commands (teamwork, grill-me, plan, etc.)
-└── android-app/                 # Ready-to-drop Kotlin + Compose + Material 3 Android & Website-to-Android kit
+├── skills-library/              # Full archive of ~1,377 general-purpose & framework skills
+├── plugins-library/             # Optional Antigravity plugins (swarm + 8 plugins)
+├── commands-library/            # Built-in & portable / commands (21 entries: teamwork, grill-me, plan, etc.)
+│
+└── Domain Workflow Kits (100% self-contained, zero symlinks):
+    ├── android-app/             # Kotlin + Jetpack Compose + Material 3 & Website-to-Android kit (178 skills)
+    ├── apple/                   # Apple multi-device kit: iOS/iPadOS/macOS 27, Duo, watchOS, CarPlay (220 skills)
+    ├── backend/                 # 10-layer Postgres 17–19 RLS, type-safe APIs, webhooks, OTel & CI kit (95 skills)
+    ├── chatbot/                 # Enterprise RAG chatbot, PII scrubbing, HITL, omnichannel & evals kit (200 skills)
+    ├── design/                  # Anti-slop UI overlay: Astryx, Hallmark, Unslop, Hairline & 21st.dev (5 skills)
+    ├── harness/                 # Modular AI agent harness, daemon, memory, sandbox & evals kit (74 skills)
+    ├── linux/                   # GTK4, Qt 6, Rust-native, Tauri v2, Electron & macOS cross-build kit (82 skills)
+    ├── llm-finetuning/          # SFT, RLVR (Dr. GRPO/DAPO), Apple MLX, Spot/Modal, KLD & vLLM/SGLang kit (78 skills)
+    ├── local-llm/               # Local sidecars (oMLX/llama-server), Embedded SDKs, Offline RAG, Voice & Scratch kit (39 skills)
+    ├── plugin-builder/          # Universal cross-harness plugin, MCP Apps (ui://) & multi-manifest builder (47 skills)
+    ├── web/                     # Anti-AI-slop, Apple-grade craft, OWASP/Edge SecOps & Web Vitals website kit (82 skills)
+    └── windows/                 # WinUI 3, Tauri v2, Avalonia/WPF, Electron & macOS release bridge kit (134 skills)
 ```
 
 ### Why Two Skills Folders (Plus `plugins-library/`)?
 - **`.agents/skills/` (Active Drop-In Set — 94 skills):** Contains the 17 multi-agent personas, workflow triggers (`task`, `skip`, `growth`, `graphify`), the 6 `ponytail*` skills, `session-handoff`, database skills (`supabase`, `supabase-postgres-best-practices`), and all companion base skills referenced by the core agents (`emil-design-eng`, `frontend-design`, `systematic-debugging`, `test-driven-development`, `security-auditor`, `verification-before-completion`, `planning-with-files`, etc.). Copying only `.agents/` keeps any new project self-contained (~2.2 MB) and fast to index.
-- **`skills-library/` (Full Catalog — ~1,380 skills):** Kept outside `.agents/` so Antigravity does not auto-load thousands of skills into every project by default. Copy any stack-specific skills you need (e.g., `react-patterns`, `nextjs-best-practices`, `python-pro`, `rust-pro`, `fastapi-pro`) from `skills-library/<skill-name>` into your project's `.agents/skills/`.
+- **`skills-library/` (Full Catalog — 1,377 skills):** Kept outside `.agents/` so Antigravity does not auto-load thousands of skills into every project by default. Copy any stack-specific skills you need (e.g., `react-patterns`, `nextjs-best-practices`, `python-pro`, `rust-pro`, `fastapi-pro`) from `skills-library/<skill-name>` into your project's `.agents/skills/`.
 - **`plugins-library/` (Optional Antigravity Plugins — 9 plugins):** Contains a portable reference copy of Antigravity's built-in **`swarm`** plugin (including `native_swarm`, `native_swarm_coordination`, `swarm_pane`, `swarm_monitor`, and `swarm_narrator` skills + `swarm_board` sidecar) plus 8 project-agnostic plugins (`android-cli-plugin`, `chrome-devtools-plugin`, `dak`, `gdrive`, `gemini-api`, `modern-web-guidance-plugin`, `supabase`, `vercel-plugin`). Note: `swarm` is already built into Antigravity IDE (`/swarm`), and you can install/enable the others globally via Antigravity's Plugins Manager or copy any plugin folder into `.agents/plugins/<plugin-name>/` per project.
-- **`commands-library/` (Built-In & Portable `/` Commands — 20 entries):** Archives portable definitions for Antigravity IDE-native `/` commands (`/teamwork`, `/grill-me`, `/plan`, `/goal`, `/boost`, `/learn`, `/compact`, `/schedule`, `/browser`) alongside disk-backed built-in skills (`/automation`, `/plugin`, `run-workflow`, `generative_ui`, `agy-customizations`, `antigravity_guide`, etc.). Kept outside `.agents/skills/` so dropping `.agents/` into a project does not override Antigravity's native built-in commands.
-- **`android-app/` (Android & Website-to-Android Kit):** Pre-assembled drop-in kit for Kotlin + Jetpack Compose + Material Design 3 (`175` skills combining core workflow skills + `android/skills` + `piyushverma0/android-agent-skills` + mobile/QA skills, `android-cli-plugin`, `166` VoltAgent subagents in `subagents-library/`, Android `AGENTS.md`/`PROJECT_BRAIN.template.md`/`.antigravityignore`, and [`WEBSITE_TO_ANDROID_TASK.md`](android-app/WEBSITE_TO_ANDROID_TASK.md)).
+- **`commands-library/` (Built-In & Portable `/` Commands — 21 entries):** Archives portable definitions for Antigravity IDE-native `/` commands (`/teamwork`, `/grill-me`, `/plan`, `/goal`, `/boost`, `/learn`, `/compact`, `/schedule`, `/browser`) alongside disk-backed built-in skills (`/automation`, `/plugin`, `run-workflow`, `generative_ui`, `agy-customizations`, `antigravity_guide`, etc.). Kept outside `.agents/skills/` so dropping `.agents/` into a project does not override Antigravity's native built-in commands.
+
+### Standalone Domain Workflow Kits (Zero-Symlink Overlays)
+Each domain folder is **100% self-contained** with physical copies of all upstream skills, tailored rules/templates, and a dedicated bootstrapper script (where applicable):
+
+| Kit | Scope & Stack | Entrypoint / Bootstrapper |
+| :--- | :--- | :--- |
+| [`android-app/`](android-app/README.md) | Kotlin + Jetpack Compose + Material 3, Android CLI plugin, VoltAgent mobile subagents, [`WEBSITE_TO_ANDROID_TASK.md`](android-app/WEBSITE_TO_ANDROID_TASK.md) | Copy `android-app/` core into target project |
+| [`apple/`](apple/README.md) | iOS 27, iPadOS 27, macOS 27 (Golden Gate), iPhone Duo, watchOS 27, CarPlay & Linux-to-iOS bridge | [`./apple/init-apple-project.sh`](apple/init-apple-project.sh) |
+| [`backend/`](backend/README.md) | PostgreSQL 17–19 RLS, type-safe APIs/Auth, Durable Workflows, Webhooks, Search/OLAP, OTel & Distroless CI | [`./backend/scripts/wire-backend.sh`](backend/scripts/wire-backend.sh) |
+| [`chatbot/`](chatbot/README.md) | Enterprise RAG chatbots, pre-chunking PII scrubbing, TypeScript/Python stacks, Omnichannel, Voice & Evals | [`./chatbot/bootstrap-chatbot-project.sh`](chatbot/bootstrap-chatbot-project.sh) |
+| [`design/`](design/README.md) | Anti-slop UI overlay: Meta Astryx, Hallmark, Unslop, Hairline diagrams & optional 21st.dev MCP | [`./design/bootstrap-design-overlay.sh`](design/bootstrap-design-overlay.sh) |
+| [`harness/`](harness/README.md) | Custom AI agent harnesses: Coding Engine, 24/7 Personal Gateway, Memory/Tools, Sandbox & Evals | [`./harness/bootstrap-harness.sh`](harness/bootstrap-harness.sh) |
+| [`linux/`](linux/README.md) | GTK4/Libadwaita, KDE/Qt 6, Rust Native (`Slint`/`GPUI`/`Iced`), Tauri v2, Electron & macOS release bridge | [`./linux/bootstrap-linux-project.sh`](linux/bootstrap-linux-project.sh) |
+| [`llm-finetuning/`](llm-finetuning/README.md) | Stage 0 -> 6 fine-tuning: SFT (`Axolotl`/`Unsloth`), RLVR (`Dr. GRPO`/`DAPO`), MLX, SkyPilot/Modal/RunPod, KLD gate, vLLM/SGLang | [`./llm-finetuning/bootstrap-finetune.sh`](llm-finetuning/bootstrap-finetune.sh) |
+| [`local-llm/`](local-llm/README.md) | Local sidecars (`oMLX`/`vllm-mlx`/`llama-server`), Embedded SDKs (`mlx-swift-lm`, `Transformers.js v4`), Offline RAG, Voice & From-Scratch golden logit gates | [`./local-llm/bootstrap-local-llm.sh`](local-llm/bootstrap-local-llm.sh) |
+| [`plugin-builder/`](plugin-builder/README.md) | Single-source universal plugin scaffolding across CLI harnesses, OpenClaw/Hermes, `.mcpb`, `ui://` MCP Apps & security scanners | [`./plugin-builder/scaffold-plugin.sh`](plugin-builder/scaffold-plugin.sh) |
+| [`web/`](web/README.md) | Anti-AI-slop, Apple-grade typography/motion, OWASP/Turnstile/Edge security, Stripe/Auth/RLS & Core Web Vitals CI | Copy `web/` `.agents/` + templates |
+| [`windows/`](windows/README.md) | WinUI 3 (.NET 10), Tauri v2, Avalonia/WPF, Electron & macOS-to-Windows signing/WinGet CI bridge | [`./windows/bootstrap-windows-project.sh`](windows/bootstrap-windows-project.sh) |
 
 ---
 
