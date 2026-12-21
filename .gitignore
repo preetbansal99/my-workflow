@@ -18,3 +18,7 @@ graphify-out/
 .env
 .env.*
 !.env.example
+
+# Local chat archives & prompt drafts
+chat/
+

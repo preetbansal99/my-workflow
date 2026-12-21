@@ -1,37 +1,26 @@
 # Handoff — <YYYY-MM-DD HH:mm>
 
-## Task Objective
-<One or two sentences: what is this task trying to accomplish, in the user's terms.>
+- **Repo:** <repo-name-or-path>
+- **Branch:** <branch-name>
+- **verified_commit_sha:** <git-rev-parse-HEAD>
+- **Current Task & Claim State:** <task summary> — `<Implemented | Verified | Deployed | Production-Ready>`
 
-## Status
-<One line: e.g. "~70% done — core flow works, error handling and tests remain.">
-
-## Completed (verified)
-- <Change> — file(s): `path/to/file` — proof: `command that confirms it / test result`
-- <Change> — file(s): `path/to/file` — proof: `...`
-
-## In Progress / Partially Done
-- <What's started but not finished, and exactly where it was left off (file, line, function).>
-
-## Next Steps (ordered)
-1. <Specific, actionable next action>
-2. <...>
-3. <...>
-
-## Key Decisions & Rationale
-- <Decision> — chose X over Y because <reason>. (Include only decisions worth not re-litigating.)
+## Verified Checks (Raw Evidence)
+- `<command>` -> <exit status / raw counts> (env: <local/ci>)
+- Not run: <skipped tiers/checks & why | None>
 
 ## Files Touched
-- `path/to/file` — <one-line description of change>
-- `path/to/file` — <one-line description of change>
+- `<path/to/file>` — <one-line change>
 
-## Blockers / Open Questions
-- <Anything waiting on the user, an external system, or a decision. "None" if empty.>
+## Key Decisions (Do Not Re-Litigate)
+- <Decision + 1-line rationale | None>
 
-## Environment & Commands
-- Build: `<command>`
-- Test: `<command>`
-- Run locally: `<command>`
+## Exact Next Action
+1. <Specific file, symbol, or command to run next>
+2. <Follow-up step if needed>
 
-## Related Artifacts
-- <Link/name of relevant Antigravity task list, implementation plan, or walkthrough>
+## Active Blockers / Risks
+- <Blocker, open question, or invariant risk | None>
+
+## Artifact / Brain Links
+- <Artifact or PROJECT_BRAIN.md section | None>

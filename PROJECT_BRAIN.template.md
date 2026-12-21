@@ -87,3 +87,44 @@ Files, tables, or untracked artifacts that agents MUST NOT modify without explic
 *Record rejected designs or libraries here so future agents do not re-propose them.*
 
 - **`[Approach / Library]`:** Rejected because `[reason]`. Use `[chosen alternative]` instead.
+
+---
+
+## 9. Feature & Coupling Index
+*Update in the same diff whenever a feature's entry points, invariants, or regression tests change.*
+
+| Feature / Flow | Entry Point & Core Files | Moves Together (Invariants) | Regression Tests |
+|----------------|--------------------------|-----------------------------|------------------|
+| `[e.g., Auth / Session]` | `[e.g., src/middleware.ts, src/lib/auth.ts]` | `[e.g., Session cookie schema <-> middleware & /api/me]` | `[e.g., tests/auth.spec.ts]` |
+
+---
+
+## 10. Current Status & Open Blockers
+*Track ONLY active open bugs and blockers here. When a bug is fixed: remove it from Open Blockers, add an executable regression test, and record a 1-line "do not repeat" note below (or in Section 8) — never maintain an append-only `bugsfixed.md`.*
+
+### Active Open Bugs & Blockers
+- **`[BLOCKER-01]`:** `[Symptom / affected flow]` — Status: `[Open / Investigating]` — Unblock: `[Required fix or decision]`
+
+### Do-Not-Repeat Notes (Covered by Regression Tests)
+- `[YYYY-MM-DD]` — `[1-line root cause & invariant not to break]` -> `[tests/path/to/regression.test.ts]`
+
+---
+
+## 11. Architecture Decisions (`ADR-NNN`)
+*Canonical decision index. For larger repos with `docs/adr/`, link the `ADR-NNN` ID here.*
+
+| ID | Decision | Selected Option & Tradeoffs | Supersedes |
+|----|----------|-----------------------------|------------|
+| `ADR-001` | `[e.g., Session token storage]` | `[e.g., HttpOnly signed cookies over localStorage — mitigates XSS; requires CSRF protection]` | `—` |
+
+---
+
+## 12. Agreed Rules vs. Recommendations
+- **Agreed Rules (Binding):** Hard constraints, security/data-integrity invariants, and user-approved decisions (Sections 6, 7, 11, and below). Agents **MUST** follow these unless explicitly changed by the user.
+- **Recommendations (Optional):** Non-binding ideas, future refactors, or optional optimizations. Agents **MUST NOT** treat recommendations as requirements or implement them unasked.
+
+### Agreed Rules
+- `[e.g., All mutations validate input server-side and enforce ownership/tenant checks]`
+
+### Recommendations (Optional / Unscheduled)
+- `[e.g., Consider virtualizing table rows if dataset exceeds 5,000 items]`

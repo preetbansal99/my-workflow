@@ -1,6 +1,6 @@
 # Reusable Coding & AI Workflow Kits (`my-workflow`)
 
-A project-agnostic, zero-symlink collection of drop-in multi-agent workflows for Antigravity IDE, Claude Code, Codex CLI, Cursor, and OpenCode—combining a general-purpose **Loop Mode + Always-On Ponytail + Graphify** core with **16 self-contained domain kits** covering web, mobile, desktop, backend, chatbots, local LLMs, fine-tuning, automation, and production AI agents.
+A project-agnostic, zero-symlink collection of drop-in multi-agent workflows for Antigravity IDE, Claude Code, Codex CLI, Cursor, Windsurf, and OpenCode—combining a canonical `AGENTS.md` / `CLAUDE.md` root, **Loop Mode + Always-On Ponytail + Conditional Graphify** core, and **16 self-contained domain kits** covering web, mobile, desktop, backend, chatbots, local LLMs, fine-tuning, automation, and production AI agents.
 
 ---
 
@@ -9,13 +9,17 @@ A project-agnostic, zero-symlink collection of drop-in multi-agent workflows for
 ```text
 my-workflow/
 ├── README.md                    # Complete catalog & usage guide (this file)
-├── PROJECT_BRAIN.template.md    # Starter template for your project's single source of truth
+├── AGENTS.md                    # Canonical cross-agent entry point (<80 lines; size-tiered memory & gates)
+├── CLAUDE.md                    # Claude Code entry point (@AGENTS.md import + verification/gate notes)
+├── PROJECT_BRAIN.template.md    # Starter template for project single source of truth & coupling index
+├── docs/
+│   └── production.template.md   # Production readiness checklist (shipping/production repos only)
 ├── .antigravityignore           # Generalized ignore rules for Antigravity indexing
 ├── .gitignore                   # Excludes runtime/session artifacts & local OS files
 ├── skills-lock.json             # Lockfile metadata for upstream bundled skills
 │
-├── Base Antigravity Workflow:
-│   ├── .agents/                 # Core drop-in folder (AGENTS.md, 3 rules, 94 active skills)
+├── Base Workflow:
+│   ├── .agents/                 # Core drop-in folder (AGENTS.md mirror, 3 rules, 94 active skills)
 │   ├── skills-library/          # Full archive of 1,377 general-purpose & framework skills
 │   ├── plugins-library/         # 9 portable plugins (swarm + 8 installed plugins)
 │   └── commands-library/        # 21 built-in & portable / command references (teamwork, grill-me, plan, ...)
@@ -44,7 +48,7 @@ my-workflow/
 ## Everything Included in This Repository
 
 ### 1. Base Workflow & Libraries
-- **`.agents/` (Active Drop-In Set — 94 skills):** Contains `AGENTS.md`, 3 always-on rules (`loop-mode.md`, `ponytail.md`, `graphify.md`), the 17 multi-agent personas, workflow triggers (`task`, `skip`, `growth`, `graphify`), the 6 `ponytail*` skills, `session-handoff`, database skills (`supabase`, `supabase-postgres-best-practices`), and core companion engineering skills. Keeping `.agents/` lean avoids indexing thousands of unrelated files by default.
+- **`.agents/` (Active Drop-In Set — 94 skills):** Contains `.agents/AGENTS.md` (mirroring root `AGENTS.md`), 3 rules (`loop-mode.md`, always-on `ponytail.md`, conditional `graphify.md`), the 17 multi-agent personas, workflow triggers (`task`, `skip`, `growth`, `graphify`), the 6 `ponytail*` skills, `session-handoff`, database skills (`supabase`, `supabase-postgres-best-practices`), and core companion engineering skills. Keeping `.agents/` lean avoids indexing thousands of unrelated files by default.
 - **`skills-library/` (Full Catalog — 1,377 skills):** Archival skill library kept outside `.agents/`. Copy stack-specific folders (e.g., `nextjs-best-practices`, `fastapi-pro`, `rust-pro`) into your project's `.agents/skills/` as needed.
 - **`plugins-library/` (9 plugins):** Portable reference copy of Antigravity's built-in `swarm` plugin plus 8 plugins (`android-cli-plugin`, `chrome-devtools-plugin`, `dak`, `gdrive`, `gemini-api`, `modern-web-guidance-plugin`, `supabase`, `vercel-plugin`).
 - **`commands-library/` (21 entries):** Portable `SKILL.md` references for Antigravity IDE native `/` commands (`/teamwork`, `/grill-me`, `/plan`, `/goal`, `/boost`, `/learn`, `/compact`, `/schedule`, `/browser`, `/automation`, `/plugin`, `run-workflow`, `generative_ui`, etc.).
@@ -67,7 +71,7 @@ my-workflow/
 | [`enterprise-ai-agent/`](enterprise-ai-agent/README.md) | 97 | RFC 8693 OBO (`sub`+`act`), OpenFGA/Cedar `user ∩ agent`, Lethal Trifecta break, WORM receipts, EU AI Act / HIPAA, Wilson/`pass^k` CI | [`enterprise-ai-agent/scripts/bootstrap-enterprise-agent.sh`](enterprise-ai-agent/scripts/bootstrap-enterprise-agent.sh) (`durable-orchestration`, `identity-mcp-gateway`, `permission-aware-rag`, `sandbox-isolation`, `compliance-governance`, `k8s-gitops-sre`) |
 | [`automate/`](automate/README.md) | 72 | Tiers 0–6 automation router + 8 primitives (`idempotency.py`, `webhook_ingest.py`, `retry_dlq.py`, `circuit_breaker.py`, `heartbeat.sh`, `preflight_check.py`) across 10 tool sub-kits | [`automate/scripts/bootstrap-automate.sh`](automate/scripts/bootstrap-automate.sh) (`hermes`, `n8n`, `activepieces`, `kestra`, `windmill`, `browser`, `desktop-os`, `personal-agents`, `data-pipelines`, `devops-ci`, `all`) |
 | [`chatbot/`](chatbot/README.md) | 200 | Enterprise RAG chatbots: pre-chunking Presidio PII redaction, hybrid search + reranker, Postgres RLS, HITL & eval CI | [`chatbot/bootstrap-chatbot-project.sh`](chatbot/bootstrap-chatbot-project.sh) (`--stack ts-saas\|python-enterprise`, `--omnichannel`, `--voice`, `--evals`, `--all`) |
-| [`harness/`](harness/README.md) | 74 | Custom AI agent harness architecture: coding engine, 24/7 gateway, context compression/memory, sandboxes & GEPA/Promptfoo evals | [`harness/bootstrap-harness.sh`](harness/bootstrap-harness.sh) (`--coding`, `--gateway`, `--memory`, `--domains`, `--sandbox`, `--evals`, `--all`) |
+| [`harness/`](harness/README.md) | 74 | Custom AI agent harness architecture: coding engine, 24/7 gateway, context compression/memory, sandboxes, GEPA/Promptfoo evals, plus [`check-docs.mjs`](harness/scripts/check-docs.mjs) & [`benchmark-context.md`](harness/scripts/benchmark-context.md) | [`harness/bootstrap-harness.sh`](harness/bootstrap-harness.sh) (`--coding`, `--gateway`, `--memory`, `--domains`, `--sandbox`, `--evals`, `--all`) |
 | [`plugin-builder/`](plugin-builder/README.md) | 47 | Build one portable plugin repo emitting 13 manifests (Agent Plugins 1.0, Claude Code, Codex, Antigravity, Gemini CLI, Hermes, OpenClaw, `.mcpb`, MCP Apps `ui://`) | [`plugin-builder/scaffold-plugin.sh`](plugin-builder/scaffold-plugin.sh) `<target> [--slug <kebab>] [--dry-run]` |
 
 ### 4. Backend, Local LLM & Model Training Kits
@@ -85,12 +89,18 @@ my-workflow/
 From your target project root:
 
 ```bash
-# 1. Copy the active workflow directory, ignore rules, and PROJECT_BRAIN template
+# 1. Copy the cross-agent root, active workflow directory, ignore rules, and PROJECT_BRAIN template
+cp /path/to/my-workflow/AGENTS.md /path/to/my-workflow/CLAUDE.md ./
 cp -RL /path/to/my-workflow/.agents ./
 cp /path/to/my-workflow/.antigravityignore ./
 cp /path/to/my-workflow/PROJECT_BRAIN.template.md ./PROJECT_BRAIN.md
+# (Shipping/production repos only) Instantiate the production readiness checklist:
+# mkdir -p docs && cp /path/to/my-workflow/docs/production.template.md ./docs/production.md
 
-# 2. (Optional) Add extra stack skills or plugins
+# 2. (Optional) Add mechanical doc/secret checks, context benchmark, extra stack skills, or plugins
+mkdir -p ./harness/scripts
+cp /path/to/my-workflow/harness/scripts/check-docs.mjs /path/to/my-workflow/harness/scripts/benchmark-context.md ./harness/scripts/
+node ./harness/scripts/check-docs.mjs
 cp -RL /path/to/my-workflow/skills-library/nextjs-best-practices ./.agents/skills/
 mkdir -p ./.agents/plugins
 cp -RL /path/to/my-workflow/plugins-library/vercel-plugin ./.agents/plugins/
@@ -146,17 +156,17 @@ All bootstrappers perform **physical copies (`cp -RL`, zero symlinks)** and neve
 
 ---
 
-## How the Base Antigravity Workflow Operates
+## How the Base Cross-Agent Workflow Operates
 
 ### Loop Mode Pipeline (`.agents/rules/loop-mode.md`)
 Non-trivial engineering tasks follow 5 gated phases:
-1. **Phase 1 — Intention Gate:** `brain-reader` reads `PROJECT_BRAIN.md` fresh and produces a distilled Task Briefing; `orchestrator` / `planner` produce an atomic plan. **Halts and waits for `go`.**
+1. **Phase 1 — Intention Gate & Pre-Edit Task Brief:** `brain-reader` reads `PROJECT_BRAIN.md` fresh (checking `.agents/handoffs/LATEST.md` commit SHA if present); `orchestrator` / `planner` produce an atomic plan + Pre-Edit Task Brief (repro, acceptance checks with >=1 failure path, invariants). **Halts and waits for `go`.**
 2. **Phase 2 — UI Design Review (UI tasks only):** `design-agent` produces a design spec / Stitch output and updates `DESIGN.md`. **Halts for approval.**
-3. **Phase 3 — Autonomous Implementation & QA:** Implementing agents (`dev-frontend`, `dev-backend`, `database-agent`, `auth-security`), QA (`bug-hunter`, `test-writer`), and `code-reviewer` iterate until tests, lint, type-check, and reviews pass.
-4. **Phase 4 — Final Audit & Brain Update:** `final-auditor` verifies cross-agent sign-offs and build checks, and proposes updates to `PROJECT_BRAIN.md`.
-5. **Phase 5 — Git Confirmation Gate (Mandatory):** Shows the full diff, status, and verification results, and **always halts** for explicit confirmation before `git add`, `git commit`, or `git push`.
+3. **Phase 3 — Autonomous Implementation, Trace & QA:** Reproduce from the real entry point, trace only as far as needed, apply the smallest root-cause diff + regression test, enforce disjoint scopes for parallel workers, trigger risk-based independent review, and verify raw outputs.
+4. **Phase 4 — Final Audit & Same-Diff Memory Hygiene:** `final-auditor` builds a Raw Evidence Ledger (with `Not Run & Why`, AI error-path checks, and strict claim labels) and updates `PROJECT_BRAIN.md` in the same diff.
+5. **Phase 5 — Separated Release & Git Confirmation Gates (Mandatory):** Presents full diff and raw evidence, and **always halts** for separate explicit user approval before `git commit`, `git push`, deploy, DB migrations, paid APIs, or live-data tests.
 
-### Workflow Triggers, Slash Commands (`/`), & Always-On Rules
+### Workflow Triggers, Slash Commands (`/`), & Rules
 Every skill under `.agents/skills/<name>/SKILL.md` is exposed in Antigravity IDE as `/<name>`.
 
 #### Bundled Workspace `/` Commands (`.agents/skills/`)
@@ -177,9 +187,9 @@ Every skill under `.agents/skills/<name>/SKILL.md` is exposed in Antigravity IDE
 - `/teamwork` (`commands-library/teamwork/SKILL.md`)
 - `/plan`, `/grill-me`, `/goal`, `/boost`, `/learn`, `/compact`, `/schedule`, `/browser`, `/plugin`, `/automation`
 
-#### Always-On Rules (`.agents/rules/`)
-- **Ponytail (`full` mode):** Enforces tracing callers first, reusing existing code, the YAGNI -> stdlib -> native -> minimal-diff ladder, and preserving security/data-integrity checks.
-- **Graphify:** Queries `graphify-out/` before raw codebase sweeps and updates the AST graph after code edits.
+#### Rules (`.agents/rules/`)
+- **Ponytail (`full` mode, always-on):** Enforces tracing callers first, reusing existing code, the YAGNI -> stdlib -> native -> minimal-diff ladder, and preserving security/data-integrity checks.
+- **Graphify (conditional):** Skipped for `<50k` LOC (default to `PROJECT_BRAIN.md` Feature & Coupling Index + `rg` + native LSP); for `50k–500k` LOC prefer native LSP / `ast-grep` and use `graphify` only for explicit multi-hop traces; for `>500k` LOC / monorepos enable nested `AGENTS.md` + graph/repo-map indexing.
 
 ### Core Agent Roster (17 Specialists)
 | Category | Agents |
